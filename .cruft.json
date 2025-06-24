@@ -1,0 +1,17 @@
+{
+  "template": "https://github.com/statisticsnorway/ssb-project-template-stat",
+  "commit": "8f4b5afbd7356e09f88f08bc85819658449501f4",
+  "checkout": "1.4.0",
+  "context": {
+    "cookiecutter": {
+      "full_name": "Bjoern-Rapp",
+      "email": "90246213+Bjoern-Rapp@users.noreply.github.com",
+      "project_name": "bof-stedfesting",
+      "description": "",
+      "license_year": "2025",
+      "_template": "https://github.com/statisticsnorway/ssb-project-template-stat",
+      "_commit": "8f4b5afbd7356e09f88f08bc85819658449501f4"
+    }
+  },
+  "directory": null
+}
