@@ -18,17 +18,17 @@
 #
 # You can select which environment to use in the file config/config.py.
 
-[default]
-dapla_team = "tip-tutorials"
-short_name = "metstat"  # statistikkens kortnavn
-kildedata_root_dir = "@format /buckets/kilde/{this.short_name}"
-product_root_dir = "@format /buckets/produkt/{this.short_name}"
-inndata_dir = "@format {this.product_root_dir}/inndata"
-klargjort_dir = "@format {this.product_root_dir}/klargjorte-data"
-statistikk_dir = "@format {this.product_root_dir}/statistikk"
-utdata_dir = "@format {this.product_root_dir}/utdata"
-temporary_run = true
+dapla_team = "bof-stedfesting"
+produktnavn = "stedfestet_data"
+periode = "@date 2025"
 
-[gsbuckets]
-kildedata_root_dir = "@format gs://ssb-{this.dapla_team}-data-kilde-prod/{this.short_name}"
-product_root_dir = "@format gs://ssb-{this.dapla_team}-data-produkt-prod/{this.short_name}"
+[gcs."bøtter"]
+    produkt = "@upath @format gs://ssb-{this.dapla_team}-data-produkt-prod"
+    frasky = "@upath @format gs://ssb-{this.dapla_team}-data-frasky-prod"
+
+
+[gcs.mapper]
+    rutenett = "@upath @format {this.gcs.bøtter.delt}rutenett_data/klargjorte-data"
+    bosattpunkt = "@upath @format {this.gcs.bøtter.delt}bosattpunkt_data/klargjorte-data"
+    midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp/degurba"
+    frasky = "@upath @format {this.gcs.bøtter.frasky}{this.produktnavn}"
