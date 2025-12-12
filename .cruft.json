@@ -1,7 +1,7 @@
 {
   "template": "https://github.com/statisticsnorway/ssb-project-template-stat",
-  "commit": "8f4b5afbd7356e09f88f08bc85819658449501f4",
-  "checkout": "1.4.0",
+  "commit": "b175d54615289a5103dcb26fe72b810cb7344cfc",
+  "checkout": null,
   "context": {
     "cookiecutter": {
       "full_name": "Bjoern-Rapp",
@@ -10,7 +10,7 @@
       "description": "",
       "license_year": "2025",
       "_template": "https://github.com/statisticsnorway/ssb-project-template-stat",
-      "_commit": "8f4b5afbd7356e09f88f08bc85819658449501f4"
+      "_commit": "b175d54615289a5103dcb26fe72b810cb7344cfc"
     }
   },
   "directory": null
