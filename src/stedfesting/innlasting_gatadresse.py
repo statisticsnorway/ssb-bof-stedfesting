@@ -2,31 +2,11 @@ from collections.abc import Iterator, Generator
 import itertools
 
 
-from tantivy.tantivy import TextAnalyzer
 import tantivy
-from tantivy import Filter
 import fiona
-from importlib_resources import files
 
-
-def bygg_gate_analyser():
-    return (
-        tantivy.TextAnalyzerBuilder(tantivy.Tokenizer.simple())
-        .filter(Filter.lowercase())
-        .build()
-    )
-
-
-gatenavn_analyser: TextAnalyzer = bygg_gate_analyser()
-
-
-def bygg_små_bokstaver_analyser():
-    return (
-        tantivy.TextAnalyzerBuilder(tantivy.Tokenizer.raw())
-        .filter(Filter.lowercase())
-        .build()
-    )
-
+from stedfesting.analyzere import bygg_raw_analyser, enkel_analyser
+from config.config import settings
 
 def bygg_skjema():
     return (
@@ -45,27 +25,14 @@ def bygg_skjema():
 def bygg_indeks():
     index = tantivy.Index(bygg_skjema())
 
-    små_bokstaver_analyser = bygg_små_bokstaver_analyser()
-    index.register_tokenizer("gatenavn", gatenavn_analyser)
+    små_bokstaver_analyser = bygg_raw_analyser()
+    index.register_tokenizer("gatenavn", enkel_analyser)
     index.register_tokenizer("små", små_bokstaver_analyser)
 
     return index
 
-
-def last_endelser() -> set[str]:
-    linjer = (files() / "gatenavnendelser.txt").read_text().splitlines()
-    return set(linjer)
-
-
-gatenavnendelser_stem = last_endelser()
-
-
-def last_forkortelser() -> dict[str, list[str]]:
-    linjer = (files() / "forkortelser.txt").read_text().splitlines()
-    return {(col := linje.split(";"))[0]: col[1:] for linje in linjer}
-
-
-forkortelser = last_forkortelser()
+gatenavnendelser_stem = set(settings.adresser.gatenavnendelser)
+forkortelser = settings.adresser.forkortelser
 
 
 def token_forkortelser(token) -> Generator[str, None, None]:
@@ -103,7 +70,7 @@ def pretokenize(gatenavn) -> Iterator[str]:
     (Man må lage sin egen distribusjon av Tantinypy for å inkludere de, se https://github.com/quickwit-oss/tantivy-py/issues/25)
     så gjøres tokenisering to ganger, først i Python og så i Rust.
     """
-    gatenavntokens = gatenavn_analyser.analyze(text=gatenavn)
+    gatenavntokens = enkel_analyser.analyze(text=gatenavn)
     return itertools.chain.from_iterable(
         (
             token_suffix_spliter(token)

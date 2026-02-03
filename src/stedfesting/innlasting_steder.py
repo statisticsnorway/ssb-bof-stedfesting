@@ -13,7 +13,7 @@ import pyogrio
 from pyproj import Transformer, CRS
 import numpy as np
 
-from stedfesting.innlasting_gatadresse import gatenavn_analyser
+from stedfesting.innlasting_gatadresse import enkel_analyser
 
 
 class StedHåndterer(osmium.SimpleHandler):
@@ -22,7 +22,7 @@ class StedHåndterer(osmium.SimpleHandler):
             {
                 "postnummer": adresser["postnummer"],
                 "gatenavn": adresser["adressenavn"].map(
-                    lambda gatenavn: " ".join(gatenavn_analyser.analyze(gatenavn))
+                    lambda gatenavn: " ".join(enkel_analyser.analyze(gatenavn))
                 ),
                 "husnummerbokstav": adresser["nummer"].str.cat(
                     adresser["bokstav"].upper()
@@ -77,7 +77,7 @@ class StedHåndterer(osmium.SimpleHandler):
 
         maske = (
             (self.adresser["postnummer"] == tags["addr:postcode"])
-            & (self.adresser["gatenavn"] == " ".join(gatenavn_analyser.analyze(tags["addr:street"])))
+            & (self.adresser["gatenavn"] == " ".join(enkel_analyser.analyze(tags["addr:street"])))
             & (self.adresser["husnummerbokstav"] == tags["addr:housenumber"])
         )
 
