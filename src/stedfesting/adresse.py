@@ -57,8 +57,13 @@ class GateAdresse:
         gatetokens = pretokenize(self.gatenavn)
         gatenavnspørringer: list[tuple[Occur, Query]] = [
             (
-                Occur.Should,
-                Query.fuzzy_term_query(schema, "gatenavn", token, distance=2),
+                Occur.Must,
+                (
+                    Query.fuzzy_term_query(schema, "gatenavn", token, distance=2)
+                    # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
+                    if not any(tegn.isdigit() for tegn in token)
+                    else Query.term_query(schema, "gatenavn", token)
+                ),
             )
             for token in gatetokens
         ]
