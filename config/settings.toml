@@ -28,7 +28,14 @@ periode = "@date 2025"
 
 
 [gcs.mapper]
-    rutenett = "@upath @format {this.gcs.bøtter.delt}rutenett_data/klargjorte-data"
-    bosattpunkt = "@upath @format {this.gcs.bøtter.delt}bosattpunkt_data/klargjorte-data"
-    midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp/degurba"
+    midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp/"
     frasky = "@upath @format {this.gcs.bøtter.frasky}{this.produktnavn}"
+
+[adresser.forkortelser]
+    dynaconf_include = "forkortelser.yaml"
+
+[adresser.gatenavnendelser]
+    dynaconf_include = "gatenavnendelser.yaml"
+
+[osm.er_arbeidested]
+    dynaconf_include = "er_arbeidested.yaml"

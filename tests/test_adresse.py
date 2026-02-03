@@ -1,7 +1,7 @@
 import pytest
 import tantivy
 import pandas as pd
-from stedfesting.innlasting_gatadresse import bygg_indeks, pretokenize, gatenavn_analyser
+from stedfesting.innlasting_gatadresse import bygg_indeks, pretokenize, enkel_analyser
 from stedfesting.adresse import GateAdresse, søk_adresser
 
 

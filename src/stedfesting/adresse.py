@@ -32,7 +32,6 @@ postboksmønster = re.compile(
 aksjeselskap = re.compile(r"\ba[\/\\.]?s$", flags=re.IGNORECASE)
 gård = re.compile(r"\bgård$", flags=re.IGNORECASE)
 
-
 @dataclass(slots=True)
 class GateAdresse:
     ARROW_TYPE: ClassVar[pyarrow.DataType] = pyarrow.struct(
@@ -139,7 +138,7 @@ class GateAdresseSpenn:
         if self.fra_husnummer > self.til_husnummer:
             self.fra_husnummer, self.til_husnummer = (
                 self.til_husnummer,
-                self.til_husnummer,
+                self.fra_husnummer,
             )
 
     def få_spørring(self, schema: Schema):
@@ -180,7 +179,6 @@ class GateAdresseSpenn:
             },
             type=self.ARROW_TYPE
         )
-
 
 
 def forretningadresse_fra_situtakk(situtakk: pd.DataFrame):
