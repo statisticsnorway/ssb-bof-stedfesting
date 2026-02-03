@@ -48,7 +48,7 @@ resultat = søk_adresser(søkeindeks, enkle_adresser).rename("adresse_id")
 veiadresser = pyogrio.read_dataframe(
     "https://nedlasting.geonorge.no/geonorge/Basisdata/MatrikkelenAdresse/GML/Basisdata_0000_Norge_25833_MatrikkelenAdresse_GML.zip",
     layer="Vegadresse",
-    columns=["adresseId", "adressenavn", "husnummer", "husbokstav"]
+    columns=["adresseId", "adressenavn", "nummer", "bokstav"],
     read_geometry=False,
 ).set_index("adresseId")
 
@@ -61,11 +61,17 @@ vellyket = vellyket.to_frame().join(veiadresser, on="adresse_id", how="left")
 
 
 # %%
-situtakk.join(vellyket.rename(columns="tantivy_{}".format), how="inner").to_parquet("/buckets/produkt/temp/velyket_stedfesting.parquet")
-situtakk.loc[situtakk["orgnrbed"].isin(feilet.index)].to_parquet("/buckets/produkt/temp/feilet_stedfesting.parquet")
+(situtakk
+    .join(vellyket.rename(columns="tantivy_{}".format), how="inner", on="orgnrbed")
+    .to_parquet("/buckets/produkt/temp/velyket_stedfesting_p2025_v2.parquet")
+)
+(situtakk
+    .loc[situtakk["orgnrbed"].isin(feilet.index)]
+    .to_parquet("/buckets/produkt/temp/feilet_stedfesting_p2025_v2.parquet")
+)
 
 # %%
-feilet_uttak = pd.read_parquet("/buckets/produkt/temp/feilet_stedfesting.parquet")
+feilet_uttak = pd.read_parquet("/buckets/produkt/temp/feilet_stedfesting_p2025_v2.parquet")
 ITable(feilet_uttak)
 
 # %%
