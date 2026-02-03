@@ -69,14 +69,48 @@ group by kobling
 # Sammenligning av ny metode og gammel metode for alle adresser.
 
 # %%
-ITable(duckdb.sql(query="""
-SELECT ny.f_adr1, ny.f_adr2, ny.f_adr3, eksisternde.nace1_sn07, eksisternde.forg_for, tantivy_adressenavn, tantivy_nummer, tantivy_bokstav, ny.f_postnr, ny.f_postst, kobling
-    FROM "/buckets/produkt/temp/velyket_stedfesting.parquet"
+query = """
+WITH kodeliste AS (
+SELECT
+    "value" ->> '$.code' as "nærings_kode", 
+    "value" ->> '$.parentCode' as nærings_foreldre_kode, 
+    ("value" ->> '$.level')::INT as "nivå", 
+    "value" ->> '$.shortName' as "næringsbeskrivelse" 
+FROM 
+    read_json('https://data.ssb.no/api/klass/v1/classifications/6/codesAt?date=2026-01-02', records=false), json_each(json -> '$.codes')
+)
+SELECT 
+    situttak.orgnrbed,
+    situttak.navn, situttak.karakt,
+    ny.f_adr1, ny.f_adr2, ny.f_adr3, 
+    situttak.nace1_sn07, 
+    kodeliste."nærings_kode" "næringsgruppe n3",
+    kodeliste.næringsbeskrivelse as "næringsbeskrivelse n3",
+    situttak.forg_for, 
+    tantivy_adressenavn, tantivy_nummer, tantivy_bokstav,
+    eksisterende.gatenavn as "eksisterende gatenavn", 
+    ltrim(eksisterende.hus_bruksnr, '0') as "eksisterende nummer",
+    ltrim(eksisterende.bokstav_alfa, '0') as "eksisterende bokstav",
+    situttak.f_postnr, situttak.f_postst, situttak.fkommune, eksisterende.kobling
+    FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2025-01_v1.parquet"
+    AS eksisterende
+LEFT JOIN
+    "/buckets/produkt/temp/velyket_stedfesting.parquet"
     AS ny
-RIGHT JOIN
-    "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2025-01_v1.parquet"
-    AS eksisternde
-    ON eksisternde.orgnrbed=ny.orgnrbed
+    ON eksisterende.orgnrbed=ny.orgnrbed
+LEFT JOIN
+    "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
+    AS situttak
+    ON eksisterende.orgnrbed=situttak.orgnrbed
+LEFT JOIN 
+    kodeliste
+    ON situttak."sn2025_1"[0:4]=kodeliste."nærings_kode"
 ;
-""").df())
+"""
+
+df = duckdb.sql(query).df()
+ITable(df)
+
+# %%
+df.to_excel("/buckets/frasky/vof_sted_analyse_v2.xlsx")
 # %%
