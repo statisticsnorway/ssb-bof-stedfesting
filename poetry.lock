@@ -139,6 +139,26 @@ files = [
 frozenlist = ">=1.1.0"
 
 [[package]]
+name = "anyio"
+version = "4.12.1"
+description = "High-level concurrency and networking framework on top of asyncio or Trio"
+optional = false
+python-versions = ">=3.9"
+groups = ["main"]
+markers = "python_version == \"3.11\" or python_version >= \"3.12\""
+files = [
+    {file = "anyio-4.12.1-py3-none-any.whl", hash = "sha256:d405828884fc140aa80a3c667b8beed277f1dfedec42ba031bd6ac3db606ab6c"},
+    {file = "anyio-4.12.1.tar.gz", hash = "sha256:41cfcc3a4c85d3f05c932da7c26d0201ac36f72abd4435ba90d0464a3ffed703"},
+]
+
+[package.dependencies]
+idna = ">=2.8"
+typing_extensions = {version = ">=4.5", markers = "python_version < \"3.13\""}
+
+[package.extras]
+trio = ["trio (>=0.31.0)", "trio (>=0.32.0)"]
+
+[[package]]
 name = "anywidget"
 version = "0.9.18"
 description = "custom jupyter widgets made easy"
@@ -1523,6 +1543,68 @@ protobuf = ">=3.20.2,<4.21.1 || >4.21.1,<4.21.2 || >4.21.2,<4.21.3 || >4.21.3,<4
 grpc = ["grpcio (>=1.44.0,<2.0.0)"]
 
 [[package]]
+name = "h11"
+version = "0.16.0"
+description = "A pure-Python, bring-your-own-I/O implementation of HTTP/1.1"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+markers = "python_version == \"3.11\" or python_version >= \"3.12\""
+files = [
+    {file = "h11-0.16.0-py3-none-any.whl", hash = "sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"},
+    {file = "h11-0.16.0.tar.gz", hash = "sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1"},
+]
+
+[[package]]
+name = "httpcore"
+version = "1.0.9"
+description = "A minimal low-level HTTP client."
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+markers = "python_version == \"3.11\" or python_version >= \"3.12\""
+files = [
+    {file = "httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"},
+    {file = "httpcore-1.0.9.tar.gz", hash = "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8"},
+]
+
+[package.dependencies]
+certifi = "*"
+h11 = ">=0.16"
+
+[package.extras]
+asyncio = ["anyio (>=4.0,<5.0)"]
+http2 = ["h2 (>=3,<5)"]
+socks = ["socksio (==1.*)"]
+trio = ["trio (>=0.22.0,<1.0)"]
+
+[[package]]
+name = "httpx"
+version = "0.28.1"
+description = "The next generation HTTP client."
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+markers = "python_version == \"3.11\" or python_version >= \"3.12\""
+files = [
+    {file = "httpx-0.28.1-py3-none-any.whl", hash = "sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad"},
+    {file = "httpx-0.28.1.tar.gz", hash = "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc"},
+]
+
+[package.dependencies]
+anyio = "*"
+certifi = "*"
+httpcore = "==1.*"
+idna = "*"
+
+[package.extras]
+brotli = ["brotli", "brotlicffi"]
+cli = ["click (==8.*)", "pygments (==2.*)", "rich (>=10,<14)"]
+http2 = ["h2 (>=3,<5)"]
+socks = ["socksio (==1.*)"]
+zstd = ["zstandard (>=0.18.0)"]
+
+[[package]]
 name = "identify"
 version = "2.6.12"
 description = "File identification library for Python"
@@ -2282,45 +2364,67 @@ et-xmlfile = "*"
 
 [[package]]
 name = "osmium"
-version = "4.0.2"
+version = "4.3.0"
 description = "Python bindings for libosmium, the data processing library for OSM data"
 optional = false
-python-versions = ">=3.7"
+python-versions = ">=3.8"
 groups = ["main"]
 markers = "python_version == \"3.11\" or python_version >= \"3.12\""
 files = [
-    {file = "osmium-4.0.2-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:397a40028994c66e8eb26b93c1b77db955943cc4dcf596bdcfcf3fbf5d11785c"},
-    {file = "osmium-4.0.2-cp310-cp310-macosx_11_0_x86_64.whl", hash = "sha256:391c49663004eddd671a202a8a65f27a886f52b6389ebe407666c25017f59a08"},
-    {file = "osmium-4.0.2-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:c5f2c9d8f45f7ca042e0ac1f332b6e13a410051c862f66467ad5199d91faa5af"},
-    {file = "osmium-4.0.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:cb00523ad573b32a237875d0df1f7ac239da3270af03cf1889261d01aa9381b8"},
-    {file = "osmium-4.0.2-cp310-cp310-win_amd64.whl", hash = "sha256:4aa113c3c42fa2f01fb1649081d9a36f5cdcca262420bc3211c10650ecfff96d"},
-    {file = "osmium-4.0.2-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:b1da69b60bf4ebe18e0eab198c390484fe6f57c180a20c1a7ea0ee51bc97ec39"},
-    {file = "osmium-4.0.2-cp311-cp311-macosx_11_0_x86_64.whl", hash = "sha256:48f0263f1c7e9bc133a3071202eeb971de11608929bb33f6e9a7621d2aeb2a98"},
-    {file = "osmium-4.0.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:c5b63068f145e331bcc2bb2c5bb02ff88642ad0996829bead434528def4f183a"},
-    {file = "osmium-4.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:af1779cbbc312eed22e592fb7eceff456a252ba5169b9b7731801372d6ac7f76"},
-    {file = "osmium-4.0.2-cp311-cp311-win_amd64.whl", hash = "sha256:b8a34895ab6eec8e1a97fa1119efe64f54ce12cee507104d96cbaf7014835b0a"},
-    {file = "osmium-4.0.2-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:a8d3fad10eed435d8a1b62496cb7a1630b41cef8e6a2161f6422c69c2e14bab1"},
-    {file = "osmium-4.0.2-cp312-cp312-macosx_11_0_x86_64.whl", hash = "sha256:17bc51c15dfadfcabeb3b2e0fcb8b7e1f332695534732def4f6e1ca3204109bf"},
-    {file = "osmium-4.0.2-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:48e0c6a5bf2044c2560ef08b2c2e33ffb763d1de39e9f7498091bdaa0708e0f2"},
-    {file = "osmium-4.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ba88f4efacda13f9c9b6acfb6e3336085f46c8253485e9d1797d7560bae0e4f5"},
-    {file = "osmium-4.0.2-cp312-cp312-win_amd64.whl", hash = "sha256:57b91afc4590e548764d3660d8c42aab1008bb01ed154f45a192179e584c4f03"},
-    {file = "osmium-4.0.2-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:ecf944a66e54b8057b47ac35e556c3ae62ea7dec5f2b57cbe501b142eeda969f"},
-    {file = "osmium-4.0.2-cp313-cp313-macosx_11_0_x86_64.whl", hash = "sha256:c049c55986ecceba66c03178ab6c31586e09e670e7b8c187eea5b8c292ba93d5"},
-    {file = "osmium-4.0.2-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:7c0e8fc3cf2436f14a95a1c5357497769f5ba958c34b59ea8a743fc856104da0"},
-    {file = "osmium-4.0.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:839b8332079dcc07d5d547881504e1bc7710d40201e9c76eae58844cab11954b"},
-    {file = "osmium-4.0.2-cp313-cp313-win_amd64.whl", hash = "sha256:72111d748491a9a9b78f34db2bf389383317720a67b38be8efcc3e659144240c"},
-    {file = "osmium-4.0.2-cp37-cp37m-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:0caa221ddccea3599f0125b54557fe8fecf1378ec2ab37fbb8a5c593e03cd5f2"},
-    {file = "osmium-4.0.2-cp37-cp37m-win_amd64.whl", hash = "sha256:0b20a4e1ba0fdb3d0a7f5ebeee1fd705112f0d669b81ce9d3a9377ead45b9598"},
-    {file = "osmium-4.0.2-cp38-cp38-macosx_11_0_arm64.whl", hash = "sha256:aac6259888ea6bf8915cf9a04d716777d51774483ca5885a7ccd8079cfdd0270"},
-    {file = "osmium-4.0.2-cp38-cp38-macosx_11_0_x86_64.whl", hash = "sha256:9d26e6f9db0b5f6729d6efbc28ed3ddeb60036a08e2d3718546fc257f2049ae2"},
-    {file = "osmium-4.0.2-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:82aa6cb703fa0ee2d982e67121d7189470b667f19685152626779f2b393e2683"},
-    {file = "osmium-4.0.2-cp38-cp38-win_amd64.whl", hash = "sha256:935bb3c1896a450f99414fab5f9ff969e8627ffd5d4066edbd49c0c92825a089"},
-    {file = "osmium-4.0.2-cp39-cp39-macosx_11_0_arm64.whl", hash = "sha256:295e2869e56d086056a7d37a646cf36d8f1de710cc70f03b5a5f6c5c12baf545"},
-    {file = "osmium-4.0.2-cp39-cp39-macosx_11_0_x86_64.whl", hash = "sha256:a6d894b0fb69e2a85da394ca08b65e6415e3d7462215aefc09ee6ca06a9459ed"},
-    {file = "osmium-4.0.2-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0dd0406a0c02fc3f6ab66624d02eb8bf366559c0cd1b7b735c21d4772a080adc"},
-    {file = "osmium-4.0.2-cp39-cp39-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:3a695c8f17e90264e22312646a6e3548cf978e61a23a3fd2692690b2d93d6203"},
-    {file = "osmium-4.0.2-cp39-cp39-win_amd64.whl", hash = "sha256:cfff64e277af3b60a32109a12767177bf7e2f3921c9759e3b8ff1a255d5b83ab"},
-    {file = "osmium-4.0.2.tar.gz", hash = "sha256:e227320e68fcee90df45f78cd2c383bda68d632d93e4aaf71fdc18aafda18aaf"},
+    {file = "osmium-4.3.0-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:07c514228b5b16cec4bbcac87ee366655c9c1b1f0e1eb99b39ef8943b65040c1"},
+    {file = "osmium-4.3.0-cp310-cp310-macosx_11_0_x86_64.whl", hash = "sha256:3814f3da0d0a9d0630ef72d5d89603e88eaeb79dcddb1727f33d848d787e68b8"},
+    {file = "osmium-4.3.0-cp310-cp310-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:4aad3d9cf8fcc263e853c52b606ce33ee01dca2906099edd60042d243238440c"},
+    {file = "osmium-4.3.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8d2720910da86a92e4ddb98a89ce57a948b079ea953929c59fc39d3202615971"},
+    {file = "osmium-4.3.0-cp310-cp310-win_amd64.whl", hash = "sha256:20202e4bd38856151485e9dbe7bf0ea5f4b964f676e75c31380a21230da2eba9"},
+    {file = "osmium-4.3.0-cp310-cp310-win_arm64.whl", hash = "sha256:ebb05eaa6995980c75917063ea8add350bea622e56752f23ffc85309083aa489"},
+    {file = "osmium-4.3.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:9ebd238ad40689191ad31258963bfceb6d74853530b2947408cd1353d5335002"},
+    {file = "osmium-4.3.0-cp311-cp311-macosx_11_0_x86_64.whl", hash = "sha256:dcdc5ffb8834ca1364e622a0c8d1bdfc617f4ddfd0059edd937cbbde736028e5"},
+    {file = "osmium-4.3.0-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1417fd9481fa5ca3bcc85d261bc0e24b4ffbd9873eb9a1b264ef25c64f8bde75"},
+    {file = "osmium-4.3.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:1ce1e9da71dbef05148ea7dae2340c9dbe18f87cbaed99b6c335da7965d7381f"},
+    {file = "osmium-4.3.0-cp311-cp311-win_amd64.whl", hash = "sha256:1522f35ec69da86ebd3d524f5d2ea580b13bcee90f403b0edb3b8865ad7280ed"},
+    {file = "osmium-4.3.0-cp311-cp311-win_arm64.whl", hash = "sha256:ecead70d19ac8b8c50c1425de7873fe07833691d41606ea4696a580bc2e45d61"},
+    {file = "osmium-4.3.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:2247556cfd2c54092700c20916ec6e83029df224de3324de74d87ceef9424693"},
+    {file = "osmium-4.3.0-cp312-cp312-macosx_11_0_x86_64.whl", hash = "sha256:986080a6073b6fa4b06b677263877b2d8b0a14ea17acb8d33b276c937ac81d90"},
+    {file = "osmium-4.3.0-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:b4f83e6b93a1e423ab6a0e555ac8b6d9c236a7ec2fb28f448a5cb0459aa78108"},
+    {file = "osmium-4.3.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:24a236d50a63b0dd8ff67ef19754b245883ce98657071e8ca1fe349ed92ac13b"},
+    {file = "osmium-4.3.0-cp312-cp312-win_amd64.whl", hash = "sha256:0d65ddbe5f7038713efe58e0b09dd05944cc0ad697e7f1fd7160670fb14a1499"},
+    {file = "osmium-4.3.0-cp312-cp312-win_arm64.whl", hash = "sha256:63973868ee6b3dbba86a4de526f05f3f889cec76ec964b6774dad05390c80e7d"},
+    {file = "osmium-4.3.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:319ea0ea9451b076c8fc51f551c7e3992a598df5298e55efa99cda99ee71266f"},
+    {file = "osmium-4.3.0-cp313-cp313-macosx_11_0_x86_64.whl", hash = "sha256:c30b59521ed0020ac88e2cb8ec93627146234e35386a6e7563d68382538b6524"},
+    {file = "osmium-4.3.0-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:bf7f0c7c8b625bb911a4d1355483067ca99ba73b02ac66b7dcf14a2b6fe54ba9"},
+    {file = "osmium-4.3.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:4099eca8e1173ebb9b652459281029151257363b1a50281f96efe6745c4f8224"},
+    {file = "osmium-4.3.0-cp313-cp313-win_amd64.whl", hash = "sha256:5a3bd386bcbb62303d4f76f27640cba5b93db7e60279711c395bd33fb34ef273"},
+    {file = "osmium-4.3.0-cp313-cp313-win_arm64.whl", hash = "sha256:42341d8b2391dc61d662e75a56ec1958b301d30b05e2ccaf275dbf696361a629"},
+    {file = "osmium-4.3.0-cp313-cp313t-macosx_11_0_arm64.whl", hash = "sha256:c95c377ced2a65be53d8ac563cbb1ebe8e3da9515f0f95f83fd8cc4b223faccb"},
+    {file = "osmium-4.3.0-cp313-cp313t-macosx_11_0_x86_64.whl", hash = "sha256:e3045550e423361155d508e41004ebc9a61112b0eb99f537a826a3094b19dd62"},
+    {file = "osmium-4.3.0-cp313-cp313t-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f7ea10ea5cb6fb6ffe0eab57e49203cf5a0c07e8094aba5890f3f95aa5e616fb"},
+    {file = "osmium-4.3.0-cp313-cp313t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:54736c908a53f61a93933c728a2fbac4aea548f6244b6614e28b7a48ae47cfdb"},
+    {file = "osmium-4.3.0-cp313-cp313t-win_amd64.whl", hash = "sha256:d746aa04f536bfc5eab85d37dd3d65f2bfbbe7bd261d28542ebbfd1a03563494"},
+    {file = "osmium-4.3.0-cp313-cp313t-win_arm64.whl", hash = "sha256:786e72eb637b539f347bdc8b93f0de8a716fe35076c47f8b53b53372401c0708"},
+    {file = "osmium-4.3.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:6d7e632b31da265e8895c7fc98d7aadb07f8707b476dc1507dbfc46772a0dd9f"},
+    {file = "osmium-4.3.0-cp314-cp314-macosx_11_0_x86_64.whl", hash = "sha256:a7864f326edc37800ed7f03b56e2b3fa7152fe2f1397d772d63ec883560edebf"},
+    {file = "osmium-4.3.0-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:ed00b59d0e87649968dc1582100e871d669544d6a4014e035a78d83b286e956d"},
+    {file = "osmium-4.3.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:79576d8a5df0d819183ba1d9dd4c270b8be3bd53c4fa2c8bc7a509784e3ebc25"},
+    {file = "osmium-4.3.0-cp314-cp314-win_amd64.whl", hash = "sha256:5fc7649d0ce3d44558df9c8d02dfd669383fa4588ca0e00954bbfd5390635c52"},
+    {file = "osmium-4.3.0-cp314-cp314-win_arm64.whl", hash = "sha256:9b23a8e5498b53338f0b2f6455386a8d2dc2c088e95f2b3052f6422e778986c7"},
+    {file = "osmium-4.3.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:41a71dc822576c2c56a95accf7913f4d7b576e78949516b04b3a2308fd7bb8b1"},
+    {file = "osmium-4.3.0-cp314-cp314t-macosx_11_0_x86_64.whl", hash = "sha256:01464d570c4ac9bf0c244ef79de89b731ea0936d89d246b602eb2babe7e037f5"},
+    {file = "osmium-4.3.0-cp314-cp314t-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:adf0c18108812879fc978c0037c4a4819a7d1fe612a571f71fcea7599baabe7a"},
+    {file = "osmium-4.3.0-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:82fe7391aa9eb56ea1a6e4c09bd7fe2ca7355ac10e5c0fab70f2306c838fa486"},
+    {file = "osmium-4.3.0-cp314-cp314t-win_amd64.whl", hash = "sha256:bfd52a12a6bea9ce2a36945a8b4d1b9e3565eab39952a4f46e44bf6819e07dfb"},
+    {file = "osmium-4.3.0-cp314-cp314t-win_arm64.whl", hash = "sha256:ed21eed78988359e5770ec15befa9f4023824f81a4513786f72070aed89ce69f"},
+    {file = "osmium-4.3.0-cp38-cp38-macosx_11_0_arm64.whl", hash = "sha256:59c4f3dcb89db4c06f09661417b5774466e18c87ba9f5ec6f2ffd093f57c3185"},
+    {file = "osmium-4.3.0-cp38-cp38-macosx_11_0_x86_64.whl", hash = "sha256:5fed63929d5c31a220700e8f1b3e521a9681f6df6103f73370bbecc76a448203"},
+    {file = "osmium-4.3.0-cp38-cp38-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:2e4fffa7a474f7699084488fb918686ffc796b03caac6f8805f2688c978709b7"},
+    {file = "osmium-4.3.0-cp38-cp38-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:61fd1e3a2a18dc5acb48dd92af0cf369332d440dfc84137121bcff46ede3b5c3"},
+    {file = "osmium-4.3.0-cp38-cp38-win_amd64.whl", hash = "sha256:2d3f1aaa14a2db8a574859828e763d87cf918ff7b9ac1f8e19750a4023289b71"},
+    {file = "osmium-4.3.0-cp39-cp39-macosx_11_0_arm64.whl", hash = "sha256:fcbf07efbcf3220ec821bb3f6121a803e39c1077de2fb346b029b3c23962af10"},
+    {file = "osmium-4.3.0-cp39-cp39-macosx_11_0_x86_64.whl", hash = "sha256:d7659a636c44c7df1c8b01fb925fbafe0ba6babe4f0aead3e0006a3549f2f2dc"},
+    {file = "osmium-4.3.0-cp39-cp39-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7a774ecb5d5846ffc21aed6d8655947bdd03558f61f88b8364276d81025cb919"},
+    {file = "osmium-4.3.0-cp39-cp39-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:21580235f466c5ac64c7c302093a80e80d5d2be3292e7cd8b19b69d759477c55"},
+    {file = "osmium-4.3.0-cp39-cp39-win_amd64.whl", hash = "sha256:89618168c9476791f963916d686b9f75455971c576e09640f830ddb9df68aac4"},
+    {file = "osmium-4.3.0-cp39-cp39-win_arm64.whl", hash = "sha256:d61294350956ba38ce0b55105d588277b1b0d93e3415ea0fb568783a8943e4df"},
+    {file = "osmium-4.3.0.tar.gz", hash = "sha256:8f1f66633dbed1a0259a890afabd14592b1dec29a72970fd7a69f462215214f5"},
 ]
 
 [package.dependencies]
@@ -2328,7 +2432,7 @@ requests = "*"
 
 [package.extras]
 docs = ["argparse-manpage", "mkdocs", "mkdocs-autorefs", "mkdocs-gen-files", "mkdocs-jupyter", "mkdocs-material", "mkdocstrings", "mkdocstrings-python"]
-tests = ["pytest", "pytest-httpserver", "shapely", "werkzeug"]
+tests = ["pytest", "pytest-httpserver", "pytest-run-parallel", "shapely", "werkzeug"]
 
 [[package]]
 name = "packaging"
@@ -3768,6 +3872,19 @@ files = [
 dev = ["nox"]
 
 [[package]]
+name = "tempfile312"
+version = "1.0.1"
+description = "Backport of Python 3.12's tempfile library for Python 3.8+"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+markers = "python_version == \"3.11\" or python_version >= \"3.12\""
+files = [
+    {file = "tempfile312-1.0.1-py3-none-any.whl", hash = "sha256:45001c0645170bf6b350e3ff3154d726890e6432028fba2737ccd7b9c1a92315"},
+    {file = "tempfile312-1.0.1.tar.gz", hash = "sha256:0324691192bf2e1655af6f0c6366d9bee9612874a34b9bfd7f820fa2f4dd5031"},
+]
+
+[[package]]
 name = "tokenize-rt"
 version = "6.2.0"
 description = "A wrapper around the stdlib `tokenize` which roundtrips."
@@ -3839,12 +3956,12 @@ version = "4.14.0"
 description = "Backported and Experimental Type Hints for Python 3.9+"
 optional = false
 python-versions = ">=3.9"
-groups = ["dev"]
-markers = "python_version == \"3.11\" or python_version >= \"3.12\""
+groups = ["main", "dev"]
 files = [
     {file = "typing_extensions-4.14.0-py3-none-any.whl", hash = "sha256:a1514509136dd0b477638fc68d6a91497af5076466ad0fa6c338e44e359944af"},
     {file = "typing_extensions-4.14.0.tar.gz", hash = "sha256:8676b788e32f02ab42d9e7c61324048ae4c6d844a399eebace3d4979d75ceef4"},
 ]
+markers = {main = "python_version >= \"3.12\" and python_version < \"3.13\" or python_version == \"3.11\"", dev = "python_version == \"3.11\" or python_version >= \"3.12\""}
 
 [[package]]
 name = "tzdata"
@@ -4072,4 +4189,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<4.0.0"
-content-hash = "053c5d1bdb6b85477157f62a786ecc7f5bfdce542411b0dbb3a03b26bb257aba"
+content-hash = "ff23d7be106d55b3eb285abdc2e12356761bd810dee5a139ee73ab9f3ae501ee"

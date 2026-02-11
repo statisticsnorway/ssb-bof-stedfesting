@@ -8,6 +8,7 @@ import fiona
 from stedfesting.analyzere import bygg_raw_analyser, enkel_analyser
 from config.config import settings
 
+
 def bygg_skjema():
     return (
         tantivy.SchemaBuilder()
@@ -31,8 +32,9 @@ def bygg_indeks():
 
     return index
 
-gatenavnendelser_stem = set(settings.adresser.gatenavnendelser)
-forkortelser = settings.adresser.forkortelser
+
+gatenavnendelser_stem = set(settings.gatenavnendelser)
+forkortelser = settings.forkortelser
 
 
 def token_forkortelser(token) -> Generator[str, None, None]:

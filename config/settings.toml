@@ -30,12 +30,3 @@ periode = "@date 2025"
 [gcs.mapper]
     midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp/"
     frasky = "@upath @format {this.gcs.bøtter.frasky}{this.produktnavn}"
-
-[adresser.forkortelser]
-    dynaconf_include = "forkortelser.yaml"
-
-[adresser.gatenavnendelser]
-    dynaconf_include = "gatenavnendelser.yaml"
-
-[osm.er_arbeidested]
-    dynaconf_include = "er_arbeidested.yaml"

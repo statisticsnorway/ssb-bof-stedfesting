@@ -28,7 +28,7 @@ def standard_mappe_hook(settings):
 
     data = {"gcs": {"mapper": mappestier}, "dynaconf_merge": True}
 
-    return data 
+    return data
 
 
 class GCSMapper(Box):
@@ -55,7 +55,6 @@ class GoogleCloudServices(Box):
     mapper: GCSMapper
 
 
-
 class Innstillinger(Dynaconf):
     dapla_team: str
     produktnavn: str
@@ -65,6 +64,12 @@ class Innstillinger(Dynaconf):
 
 settings: Innstillinger = Innstillinger(
     settings_files=["settings.toml"],
+    includes=[
+        "forkortelser.yaml",
+        "gatenavnendelser.yaml",
+        "er_arbeidssted.yaml",
+        "osm2nacekode.yaml",
+    ],
     envvar_prefix="DYNACONF",
     post_hooks=[standard_mappe_hook],
 )
