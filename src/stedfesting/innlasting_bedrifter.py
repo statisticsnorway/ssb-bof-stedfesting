@@ -1,5 +1,5 @@
 import re
-from typing import Any, ClassVar
+from typing import ClassVar, Self
 import shapely
 import shapely.ops
 import tantivy
@@ -28,7 +28,7 @@ class StedHåndterer(osmium.SimpleHandler):
         for tag in item.get("tags", [])
     }
 
-    def __init__(self, adresser: gpd.GeoDataFrame, skriver: tantivy.IndexWriter):
+    def __init__(self: Self, adresser: gpd.GeoDataFrame, skriver: tantivy.IndexWriter):
         self.adresser = gpd.GeoDataFrame(
             {
                 "adresseId": adresser["adresseId"],
@@ -48,7 +48,7 @@ class StedHåndterer(osmium.SimpleHandler):
         self.projektorer = Transformer.from_crs(wgs_proj, adresser.crs).transform
         super().__init__()
 
-    def node(self, n: osmium.osm.Node):
+    def node(self: Self, n: osmium.osm.Node):
         doc = self._dokument(n.tags)
         if not doc:
             return
@@ -63,13 +63,13 @@ class StedHåndterer(osmium.SimpleHandler):
 
         self.skriver.add_document(doc)
 
-    def way(self, _):
+    def way(self: Self, _):
         pass
 
-    def relation(self, _):
+    def relation(self: Self, _):
         pass
 
-    def area(self, a: osmium.osm.Area):
+    def area(self: Self, a: osmium.osm.Area):
         doc = self._dokument(a.tags)
         if not doc:
             return
@@ -78,10 +78,10 @@ class StedHåndterer(osmium.SimpleHandler):
         doc.add_text("openstreetmapid", text=osmid)
         self.skriver.add_document(doc)
 
-    def changeset(self, _):
+    def changeset(self: Self, _):
         pass
 
-    def _legg_til_adresse_id(self, doc: Document, tags: osmium.osm.TagList) -> bool:
+    def _legg_til_adresse_id(self: Self, doc: Document, tags: osmium.osm.TagList) -> bool:
         adresse_felt = {"addr:postcode", "addr:street", "addr:housenumber"}
         if not set(tags).issuperset(adresse_felt):
             return False
@@ -108,9 +108,8 @@ class StedHåndterer(osmium.SimpleHandler):
         doc.add_unsigned("kommunenummer", int(kommunenummer))
         return True
 
-    def _legg_til_nærmeste_adresse(self, doc: Document, geom: shapely.Point):
+    def _legg_til_nærmeste_adresse(self: Self, doc: Document, geom: shapely.Point):
         radnummer = self.adresser.geometry.sindex.nearest(geom, return_all=False)[0, 0]
-        breakpoint()
         adresseid = self.adresser.index[radnummer].item()
         kommunenummer = self.adresser.at[adresseid, "kommunenummer"]
         postnummer = self.adresser.at[adresseid, "postnummer"]
@@ -136,13 +135,14 @@ class StedHåndterer(osmium.SimpleHandler):
 
         return tall
 
-
-    def _er_arbeidssted(self, tags: osmium.osm.TagList) -> bool:
+    @staticmethod
+    def _er_arbeidssted(tags: osmium.osm.TagList) -> bool:
         return any(
             (tags.get(tag["key"]) in tag["values"]) for tag in settings.er_arbeidssted
         )
 
-    def _er_annet_sted(self, tags: osmium.osm.TagList) -> bool:
+    @staticmethod
+    def _er_annet_sted(tags: osmium.osm.TagList) -> bool:
         return any(
             (
                 tags.get("building") in ("retail",),
@@ -151,7 +151,8 @@ class StedHåndterer(osmium.SimpleHandler):
             )
         )
 
-    def _få_nace_code(self, tags: osmium.osm.TagList) -> str | None:
+    @staticmethod
+    def _få_nace_code(tags: osmium.osm.TagList) -> str | None:
         nace_code = None
 
         for tag in tags:
@@ -164,7 +165,7 @@ class StedHåndterer(osmium.SimpleHandler):
 
         return nace_code
 
-    def _dokument(self, tags: osmium.osm.TagList) -> Document | None:
+    def _dokument(self: Self, tags: osmium.osm.TagList) -> Document | None:
         doc = None
         if self._er_arbeidssted(tags) and any(
             tag in tags for tag in ("name", "branch")

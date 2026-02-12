@@ -1,0 +1,102 @@
+import pytest
+from stedfesting.bedrift import Bedrift
+from stedfesting.innlasting_bedrifter import bygg_indeks
+
+
+def lag_bedrift_index():
+    index = bygg_indeks()
+
+    with index.writer() as writer:
+
+        bedrifter = [
+            Bedrift(
+                "Statistisk sentralbyråd",
+                None,
+                "84.110",
+                4721090000,
+                None,
+                301,
+                131,
+            ),
+            Bedrift(
+                "Statistisk sentralbyråd",
+                None,
+                "84.110",
+                None,
+                "Jernbaneplassen",
+                3401,
+                2211,
+            ),
+            Bedrift(
+                "COOP Extra",
+                "Kongsvinger",
+                "47.111",
+                None,
+                None,
+                3401,
+                2212,
+            ),
+        ]
+
+        for i, adresse in enumerate(bedrifter, start=1):
+            doc = adresse.få_dokument(i)
+            writer.add_document(doc)
+
+    index.reload()
+
+    return index
+
+
+testdata = [
+    (
+        Bedrift(
+            "Statistisk sentralbyråd",
+            None,
+            "84.110",
+            4721090000,
+            None,
+            301,
+            131,
+        ),
+        1,
+    ),
+    (
+        Bedrift(
+            "Statistisk sentralbyråd",
+            "Avd. Kongsvinger",
+            None,
+            None,
+            "Jernbaneplassen",
+            3401,
+            2211,
+        ),
+        2,
+    ),
+    (
+        Bedrift(
+            "COOP ØST SA",
+            "AVD 2483 EXTRA KONGSVINGER",
+            "47.111",
+            None,
+            None,
+            3401,
+            2212,
+        ),
+        3,
+    ),
+]
+
+@pytest.mark.parametrize(("bedrift", "forventet"), testdata)
+def test_velykket_søk(bedrift, forventet):
+    index = lag_bedrift_index()
+
+    spørring = bedrift.få_spørring(index.schema)
+
+    searcher = index.searcher()
+    resultat = searcher.search(spørring)
+
+    assert resultat.hits
+
+    _, address = resultat.hits[0]
+    best_doc = searcher.doc(address)
+    assert best_doc.get_first("adresseid") == forventet

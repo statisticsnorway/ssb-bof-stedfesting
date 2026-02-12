@@ -1,29 +1,25 @@
 import pytest
-import tantivy
 import pandas as pd
-from stedfesting.innlasting_gatadresse import bygg_indeks, pretokenize, enkel_analyser
+from stedfesting.innlasting_gatadresse import bygg_indeks, pretokenize
 from stedfesting.adresse import GateAdresse, søk_adresser
 
 
 def lag_adresse_index():
     index = bygg_indeks()
 
-    writer = index.writer()
+    with index.writer() as writer:
 
-    adresser = [
-        GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
-        GateAdresse("Akersveien", 26, "B", 177, "Oslo", 301),
-        GateAdresse("Jernbaneplassen", 12, None, 2211, "Kongsvinger", 3401),
-        GateAdresse("Ottervegen", 23, None, 2211, "Kongsvinger", 3401),
-        GateAdresse("Kronprinsesse Märthas plass", 1, None, 160, "Oslo", 301),
-    ]
+        adresser = [
+            GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
+            GateAdresse("Akersveien", 26, "B", 177, "Oslo", 301),
+            GateAdresse("Jernbaneplassen", 12, None, 2211, "Kongsvinger", 3401),
+            GateAdresse("Ottervegen", 23, None, 2211, "Kongsvinger", 3401),
+            GateAdresse("Kronprinsesse Märthas plass", 1, None, 160, "Oslo", 301),
+        ]
 
-    for i, adresse in enumerate(adresser, start=1):
-        doc = adresse.få_dokument(i)
-        writer.add_document(doc)
-
-    writer.commit()
-    writer.wait_merging_threads()
+        for i, adresse in enumerate(adresser, start=1):
+            doc = adresse.få_dokument(i)
+            writer.add_document(doc)
 
     index.reload()
 
@@ -87,4 +83,3 @@ def test_søk():
 
     adr_id = søk_adresser(index, adresser)
     adr_id.item() == 1
-
