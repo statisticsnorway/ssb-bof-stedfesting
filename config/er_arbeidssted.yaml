@@ -1,7 +1,12 @@
 er_arbeidssted:
   - key: office
     values: [
-      "company"
+      "company",
+      "government",
+      "estate_agent",
+      "it",
+      "newspaper",
+      "lawyer",
     ]
   - key: "amenity"
     values: [
@@ -10,38 +15,50 @@ er_arbeidssted:
       "cafe",
       "fast_food",
       "restaurant",
-      "kindergarden",
+      "kindergarten",
       "school",
       "college",
       "university",
+      "library",
       "cinema",
+      "place_of_worship"
     ]
   - key: "shop"
     values: [
-      "mall",
-      "department_store",
+      "agrarian",
       "alcohol",
+      "bakery",
+      "beverages",
+      "books",
+      "butcher",
+      "cheese",
+      "chemist",
+      "clothes",
+      "coffee",
+      "confectionery",
       "convenience",
-      "supermarket",
-      "variety_store",
+      "department_store",
       "doityourself",
+      "electronics",
+      "florist",
+      "furniture",
+      "garden_centre",
+      "general",
+      "greengrocer",
+      "hairdresser",
+      "hardware",
       "interior_decoration",
       "kitchen",
-      "florist",
-      "books",
-      "trade",
-      "chemist",
-      "hairdresser",
-      "sports",
-      "electronics",
-      "hardware",
-      "furniture",
-      "agrarian",
-      "garden_centre",
-      "greengrocer",
-      "tiles",
+      "mall",
       "optician",
+      "outdoor",
+      "seafood",
       "sports",
+      "supermarket",
+      "tiles",
+      "trade",
+      "variety_store",
+      "wine"
     ]
   - key: "leisure"
     values: ["fitness_centre", "stadium"]
@@ -49,11 +66,19 @@ er_arbeidssted:
     values: ["doctor", "pharmacy", "dentist"]
   - key: "craft"
     values: [
+    # https://taginfo.geofabrik.de/europe:norway/keys/craft#values
       "plumber",
       "electrician",
+      "brewery",
+      "photographer",
     ]
   - key: "tourism"
     values: [
+      "apartment",
+      "chalet",
+      "guest_house",
       "hotel",
+      "hostel",
+      "motel",
       "wilderness_hut",
     ]

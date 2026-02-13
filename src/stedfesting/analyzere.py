@@ -47,7 +47,7 @@ ORG_FORMER = [
     "vpfo",
 ]
 
-STOP_ORD = ["og", "asavd", "avd", "avdeling", "filial", "no", *ORG_FORMER]
+STOP_ORD = ["", "og", "avd", "avdeling", "filial", "no", *ORG_FORMER]
 
 
 def bygg_enkel_analyser():
@@ -57,12 +57,12 @@ def bygg_enkel_analyser():
 def bygg_firmanavn_analyser():
     return (
         TextAnalyzerBuilder(Tokenizer.simple())
+        .filter(Filter.lowercase())
         .filter(
             Filter.custom_stopword(
                 STOP_ORD
             )
         )
-        .filter(Filter.lowercase())
         .build()
     )
 
