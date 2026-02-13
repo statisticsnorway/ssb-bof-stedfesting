@@ -10,9 +10,41 @@ from stedfesting.analyzere import enkel_analyser, firmanavn_analyser
 from stedfesting.innlasting_bedrifter import telefonnummer_til_int64
 
 
-er_sted = re.compile(
-    r"\b(senter|storsenter|skole|ungdomskole|vidregående|vgs|høyskole|universitet|bygg|skur|pier|industriområde|næringspark|gård)\b"
-)
+# Ordliste, som tyder på at oppgitt adresse viser til et sted eller en bygning, og ikke en gateadresse.
+# f.eks "Ski storsenter"
+# Målet er å trene en maksinlæringsmodell til å gjennkjenne dette (med Spacy)
+ORDLISTE_STED = [
+    "senter",
+    "storsenter",
+    "kjøpesenter",
+    "butikksenter"
+    "shoppingsenter",
+    "helsesenter",
+    "legesenter",
+    "bydelssenter",
+    "tannlegesenter",
+    "næringssenter",
+    "skole",
+    "barneskole",
+    "ungdomskole",
+    "videregående",
+    "vgs",
+    "høyskole",
+    "universitet",
+    "industriområde",
+    "næringsområde",
+    "industripark",
+    "næringspark",
+    "handelspark",
+    "innovasjonspark",
+    "næringshage",
+    "bygg",
+    "skur",
+    "pier",
+    "gård",
+    "gard",
+]
+ER_STED = re.compile(rf"\b({r'|'.join(ORDLISTE_STED)})\b")
 
 
 @dataclass(slots=True)
@@ -126,7 +158,7 @@ def bedrift_fra_situtakk(situtakk: pd.DataFrame) -> pd.Series:
     )
 
     steder = (
-        adresselinjer.loc[adresselinjer.str.contains(er_sted, regex=True)]
+        adresselinjer.loc[adresselinjer.str.contains(ER_STED, regex=True)]
         .groupby(level=0)
         .agg("\n".join)
     )
