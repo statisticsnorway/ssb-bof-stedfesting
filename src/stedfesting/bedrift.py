@@ -1,10 +1,18 @@
 from dataclasses import dataclass
-from typing import Self
+from functools import partial
+import re
+from typing import Self, cast
 from tantivy import Document, Occur, Query, Index, Schema, Searcher
 import tantivy
 import pandas as pd
 from pandas.api.typing import NAType
 from stedfesting.analyzere import enkel_analyser, firmanavn_analyser
+from stedfesting.innlasting_bedrifter import telefonnummer_til_int64
+
+
+er_sted = re.compile(
+    r"\b(senter|storsenter|skole|ungdomskole|vidregående|vgs|høyskole|universitet|bygg|skur|pier|industriområde|næringspark|gård)\b"
+)
 
 
 @dataclass(slots=True)
@@ -49,7 +57,7 @@ class Bedrift:
                 (
                     Occur.Should,
                     (
-                        Query.term_query(schema, "nace_code", self.nace1_sn07)
+                        Query.term_query(schema, "nace_kode", self.nace1_sn07)
                         if not pd.isna(self.nace1_sn07)
                         else Query.empty_query()
                     ),
@@ -89,11 +97,87 @@ class Bedrift:
         if not pd.isna(self.filial):
             doc.add_text("filial", self.filial)
         if not pd.isna(self.nace1_sn07):
-            doc.add_text("nace_code", self.nace1_sn07)
+            doc.add_text("nace_kode", self.nace1_sn07)
         if not pd.isna(self.telefonnummer):
-            doc.add_unsigned("telefonnummer", self.telefonnummer)
-        doc.add_unsigned("kommunenummer", self.kommunenummer)
-        doc.add_unsigned("postnummer", self.kommunenummer)
-        doc.add_unsigned("adresseid", adresseid)
+            doc.add_integer("telefonnummer", self.telefonnummer)
+        doc.add_integer("kommunenummer", self.kommunenummer)
+        doc.add_integer("postnummer", self.postnummer)
+        doc.add_integer("adresseid", adresseid)
 
         return doc
+
+
+def bedrift_fra_situtakk(situtakk: pd.DataFrame) -> pd.Series:
+    situtakk = situtakk.set_index("orgnrbed")
+
+    bedrift_felt = [
+        "navn",
+        "karakt",
+        "nace1_sn07",
+        "telefonnummer",
+        "sted",
+        "komm_nr",
+        "post_nr",
+    ]
+    adresselinje_felt = ["f_adr1", "f_adr2", "f_adr3"]
+
+    adresselinjer = cast(
+        pd.Series, situtakk[adresselinje_felt].stack().astype(pd.StringDtype())
+    )
+
+    steder = (
+        adresselinjer.loc[adresselinjer.str.contains(er_sted, regex=True)]
+        .groupby(level=0)
+        .agg("\n".join)
+    )
+
+    kommunenummer = situtakk["fkommune"].combine_first(situtakk["pkommune"])
+    postnummer = situtakk["f_postnr"].combine_first(situtakk["p_postnr"])
+    telefonnummer = situtakk["telefon"].map(telefonnummer_til_int64, na_action="ignore")
+
+    bedrift_df = pd.concat(
+        [
+            situtakk["navn"],
+            situtakk["karakt"],
+            situtakk["nace1_sn07"],
+            telefonnummer,
+            steder,
+            kommunenummer,
+            postnummer,
+        ],
+        axis="columns",
+        keys=bedrift_felt,
+    )
+
+    return bedrift_df.loc[
+        bedrift_df["komm_nr"].notna() & bedrift_df["post_nr"].notna()
+    ].apply(lambda r: Bedrift(*r), axis=1, result_type="reduce")
+
+
+def _søk_bedrift(bedrift: Bedrift, skjema: Schema, søker: Searcher):
+
+    spørring = bedrift.få_spørring(skjema)
+    resultat = søker.search(spørring)
+
+    if resultat.hits:
+        score, plassering = resultat.hits[0]
+        best_doc: Document = søker.doc(plassering)
+        return score, best_doc.get_first("adresseid")
+
+    return None, None
+
+
+def søk_bedrifter(søke_indeks: Index, bedrifter: pd.Series):
+    søker = søke_indeks.searcher()
+    skjema = søke_indeks.schema
+
+    result = (
+        bedrifter.to_frame()
+        .apply(
+            partial(_søk_bedrift, søker=søker, skjema=skjema),
+            axis=1,
+            result_type="expand",
+        )
+        .rename(columns={0: "score", 1: "adresse_id"})
+    )
+    return result

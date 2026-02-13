@@ -1,11 +1,12 @@
 import pytest
+from tantivy import Query
 from stedfesting.bedrift import Bedrift
 from stedfesting.innlasting_bedrifter import bygg_indeks
 
 
 def lag_bedrift_index():
     index = bygg_indeks()
-
+    
     with index.writer() as writer:
 
         bedrifter = [
@@ -38,8 +39,8 @@ def lag_bedrift_index():
             ),
         ]
 
-        for i, adresse in enumerate(bedrifter, start=1):
-            doc = adresse.få_dokument(i)
+        for i, bedrift in enumerate(bedrifter, start=1):
+            doc = bedrift.få_dokument(i)
             writer.add_document(doc)
 
     index.reload()
@@ -93,6 +94,7 @@ def test_velykket_søk(bedrift, forventet):
     spørring = bedrift.få_spørring(index.schema)
 
     searcher = index.searcher()
+
     resultat = searcher.search(spørring)
 
     assert resultat.hits

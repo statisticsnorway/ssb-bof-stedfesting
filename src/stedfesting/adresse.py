@@ -258,11 +258,11 @@ def _søk_gateaddresse(adresser: list[GateAdresse], skjema: Schema, søker: Sear
         resultat = søker.search(spørring)
 
         if resultat.hits:
-            _, plassering = resultat.hits[0]
+            score, plassering = resultat.hits[0]
             best_doc: Document = søker.doc(plassering)
-            return best_doc.get_first("adresseid")
+            return score, best_doc.get_first("adresseid")
 
-    return None
+    return None, None
 
 
 def søk_adresser(søke_indeks: Index, adresser: pd.Series):
@@ -270,7 +270,13 @@ def søk_adresser(søke_indeks: Index, adresser: pd.Series):
     skjema = søke_indeks.schema
 
     adresser_gruppert = adresser.groupby(level="orgnrbed").aggregate(list)
-    adresse_id = adresser_gruppert.map(
-        partial(_søk_gateaddresse, søker=søker, skjema=skjema)
+    result = (
+        adresser_gruppert.to_frame()
+        .apply(
+            partial(_søk_gateaddresse, søker=søker, skjema=skjema),
+            axis=1,
+            result_type="expand",
+        )
+        .rename(columns={0: "score", 1: "adresse_id"})
     )
-    return adresse_id
+    return result

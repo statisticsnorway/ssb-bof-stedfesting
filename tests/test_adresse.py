@@ -81,5 +81,5 @@ def test_søk():
         ], index = pd.MultiIndex.from_tuples([(974716887, "adr_1")], names=["orgnrbed", None])
     )
 
-    adr_id = søk_adresser(index, adresser)
+    adr_id, _ = søk_adresser(index, adresser)
     adr_id.item() == 1

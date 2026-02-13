@@ -2,27 +2,29 @@
 import pandas as pd
 import pyarrow.compute as pc
 from itables.widget import ITable
-from stedfesting.adresse import forretningadresse_fra_situtakk, søk_adresser
-from stedfesting.innlasting_gatadresse import last_adresser
 import pyogrio
+from stedfesting.adresse import forretningadresse_fra_situtakk, søk_adresser
+from stedfesting.bedrift import bedrift_fra_situtakk, søk_bedrifter
+from stedfesting.innlasting_gatadresse import last_adresser
+from stedfesting.innlasting_bedrifter import last_osm
 
+# %%
 situtakk = pd.read_parquet(
     "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet",
     dtype_backend="pyarrow",
     columns=[
         "orgnrbed",
         "navn",
-        "off_nav1",
-        "off_nav2",
-        "off_nav3",
-        "off_nav4",
-        "off_nav5",
+        "karakt",
         "f_adr1",
         "f_adr2",
         "f_adr3",
         "f_postnr",
+        "p_postnr",
         "f_postst",
         "fkommune",
+        "pkommune",
+        "telefon",
         "org_form",
         "forg_for",
         "nace1_sn07",
@@ -41,7 +43,7 @@ enkle_adresser = forretningadresse_fra_situtakk(situtakk)
 søkeindeks = last_adresser()
 
 # %%
-resultat = søk_adresser(søkeindeks, enkle_adresser).rename("adresse_id")
+resultat, score = søk_adresser(søkeindeks, enkle_adresser)
 
 
 # %%
@@ -57,7 +59,7 @@ vellyket = resultat[resultat.notna()]
 feilet = resultat[resultat.isna()]
 
 # %%
-vellyket = vellyket.to_frame().join(veiadresser, on="adresse_id", how="left")
+vellyket = pd.concat([vellyket, score], axis="columns", join="inner").join(veiadresser, on="adresse_id", how="left")
 
 
 # %%
@@ -75,3 +77,10 @@ feilet_uttak = pd.read_parquet("/buckets/produkt/temp/feilet_stedfesting_p2025_v
 ITable(feilet_uttak)
 
 # %%
+søkeindeks_sted = last_osm()
+
+# %%
+bedrifter = bedrift_fra_situtakk(situtakk)
+
+# %%
+resultat, score = søk_bedrifter(søkeindeks, bedrifter)

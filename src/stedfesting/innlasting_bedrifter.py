@@ -21,6 +21,18 @@ from config.config import settings
 from stedfesting.innlasting_gatadresse import enkel_analyser
 
 
+def telefonnummer_til_int64(telefonnummer: str) -> int:
+
+    tall = int("".join(filter(lambda s: s.isdigit(), telefonnummer)))
+
+    if not telefonnummer.startswith(("+", "(+", "0")):
+        tall += 47 * 10 ** int((np.floor(np.log10(tall)) + 1))
+
+    tall %= 2**64
+
+    return tall
+
+
 class StedHåndterer(osmium.SimpleHandler):
     NACE_CODE_MAPPING: ClassVar[dict[osmium.osm.Tag, str]] = {
         osmium.osm.Tag(tag["key"], tag["value"]): item["nace"]
@@ -81,7 +93,9 @@ class StedHåndterer(osmium.SimpleHandler):
     def changeset(self: Self, _):
         pass
 
-    def _legg_til_adresse_id(self: Self, doc: Document, tags: osmium.osm.TagList) -> bool:
+    def _legg_til_adresse_id(
+        self: Self, doc: Document, tags: osmium.osm.TagList
+    ) -> bool:
         adresse_felt = {"addr:postcode", "addr:street", "addr:housenumber"}
         if not set(tags).issuperset(adresse_felt):
             return False
@@ -103,9 +117,9 @@ class StedHåndterer(osmium.SimpleHandler):
         kommunenummer = addresse_df.at[adresseid, "kommunenummer"]
         postnummer = self.adresser.at[adresseid, "postnummer"]
 
-        doc.add_unsigned("adresseid", adresseid)
-        doc.add_unsigned("postnummer", int(postnummer))
-        doc.add_unsigned("kommunenummer", int(kommunenummer))
+        doc.add_integer("adresseid", adresseid)
+        doc.add_integer("postnummer", int(postnummer))
+        doc.add_integer("kommunenummer", int(kommunenummer))
         return True
 
     def _legg_til_nærmeste_adresse(self: Self, doc: Document, geom: shapely.Point):
@@ -114,26 +128,14 @@ class StedHåndterer(osmium.SimpleHandler):
         kommunenummer = self.adresser.at[adresseid, "kommunenummer"]
         postnummer = self.adresser.at[adresseid, "postnummer"]
 
-        doc.add_unsigned("adresseid", adresseid)
-        doc.add_unsigned("postnummer", int(postnummer))
-        doc.add_unsigned("kommunenummer", int(kommunenummer))
+        doc.add_integer("adresseid", adresseid)
+        doc.add_integer("postnummer", int(postnummer))
+        doc.add_integer("kommunenummer", int(kommunenummer))
 
     def _legg_til_telefonummer(self, doc: Document, telefonnummer: str):
         split = re.split(r"[,;]", telefonnummer)
         for t in split:
-            doc.add_unsigned("telefonnummer",self._telefonnummer_til_int64(t))
-
-    @staticmethod
-    def _telefonnummer_til_int64(telefonnummer: str) -> int:
-        
-        tall = int("".join(filter(lambda s: s.isdigit(), telefonnummer)))
-
-        if not telefonnummer.startswith(("+", "(+", "0")):
-            tall += 47 * 10 ** int((np.floor(np.log10(tall)) + 1))
-
-        tall %= 2**64
-
-        return tall
+            doc.add_integer("telefonnummer", telefonnummer_til_int64(t))
 
     @staticmethod
     def _er_arbeidssted(tags: osmium.osm.TagList) -> bool:
@@ -151,19 +153,19 @@ class StedHåndterer(osmium.SimpleHandler):
             )
         )
 
-    @staticmethod
-    def _få_nace_code(tags: osmium.osm.TagList) -> str | None:
-        nace_code = None
+    @classmethod
+    def _få_nace_kode(cls: type[Self], tags: osmium.osm.TagList) -> str | None:
+        nace_kode = None
 
         for tag in tags:
             try:
-                nace_code = self.NACE_CODE_MAPPING[tag]
+                nace_kode = cls.NACE_CODE_MAPPING[tag]
             except KeyError:
                 continue
             else:
                 break
 
-        return nace_code
+        return nace_kode
 
     def _dokument(self: Self, tags: osmium.osm.TagList) -> Document | None:
         doc = None
@@ -180,9 +182,9 @@ class StedHåndterer(osmium.SimpleHandler):
                 self._legg_til_telefonummer(doc, tags["phone"])
             elif "contact:phone" in tags:
                 self._legg_til_telefonummer(doc, tags["contact:phone"])
-            nace_code = self._få_nace_code(tags)
-            if nace_code:
-                doc.add_text("nace_kode", nace_code)
+            nace_kode = self._få_nace_kode(tags)
+            if nace_kode:
+                doc.add_text("nace_kode", nace_kode)
 
         if self._er_annet_sted(tags) and tags.get("name"):
             doc = Document()
@@ -197,13 +199,11 @@ def bygg_skjema():
         .add_text_field("navn", stored=True, tokenizer_name="default")
         .add_text_field("kjede", stored=True, tokenizer_name="default")
         .add_text_field("filial", stored=True, tokenizer_name="default")
-        .add_unsigned_field("kommunenummer", stored=True)
-        .add_unsigned_field("telefonnnummer", stored=True)
-        # .add_text_field("wikidata", stored=True, tokenizer_name="raw")
+        .add_integer_field("kommunenummer", stored=True, indexed=True)
+        .add_integer_field("telefonnummer", stored=True, indexed=True)
         .add_text_field("nace_kode", stored=True, tokenizer_name="raw")
-        .add_text_field("openstreetmapid", stored=True, tokenizer_name="raw")
-        .add_unsigned_field("postnummer", stored=True)
-        .add_unsigned_field("adresseid", stored=True)
+        .add_integer_field("postnummer", stored=True, indexed=True)
+        .add_integer_field("adresseid", stored=True)
         .build()
     )
 
@@ -256,7 +256,3 @@ def last_osm():
     indeks.reload()
 
     return indeks
-
-
-# %%
-indeks = last_osm()

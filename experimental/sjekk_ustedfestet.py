@@ -8,7 +8,7 @@ from itables.widget import ITable
 
 # %%
 ITable(duckdb.sql("""
-SELECT navn, karakt, off_nav1, off_nav2, off_nav3, situttak.nace1_sn07, situttak.forg_for, situttak.f_adr1, situttak.f_adr2, situttak.f_adr3, situttak.f_postnr, situttak.f_postst, situttak.fkommune, situttak.p_adr1, ut_adr1, num_adr
+SELECT navn, karakt, situttak.nace1_sn07, situttak.forg_for, situttak.f_adr1, situttak.f_adr2, situttak.f_adr3, situttak.f_postnr, situttak.f_postst, situttak.fkommune, situttak.p_adr1, ut_adr1, num_adr
 FROM 
 "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet" 
     AS situttak
@@ -92,7 +92,7 @@ SELECT
     ltrim(eksisterende.hus_bruksnr, '0') as "eksisterende nummer",
     ltrim(eksisterende.bokstav_alfa, '0') as "eksisterende bokstav",
     situttak.f_postnr, situttak.f_postst, situttak.fkommune, eksisterende.kobling
-    FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2025-01_v1.parquet"
+    FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
     AS eksisterende
 LEFT JOIN
     "/buckets/produkt/temp/velyket_stedfesting.parquet"
@@ -113,4 +113,24 @@ ITable(df)
 
 # %%
 df.to_excel("/buckets/frasky/vof_sted_analyse_v2.xlsx")
+
+# %% [markdown]
+# Telling av hvor mange bedrifter som mangler informasjon.
+
 # %%
+query = """
+SELECT 
+    sum("navn" is null) as "mangler navn",  
+    sum("karakt" is null) as "mangler filial", 
+    sum("f_adr1" is null and "f_adr2" is null and "f_adr3" is null) as "mangler foretnings adresse",
+    sum("f_postnr" is null and "p_postnr" is null) as "mangler postnummer", 
+    sum("fkommune" is null and "pkommune" is null) as "mangler kommunenummer", 
+    sum("nace1_sn07" is null) as "mangler nace code", 
+    FROM "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
+    AS situttak
+WHERE
+    "status" = 'B' AND "org_form" = 'BEDR';
+;
+"""
+df = duckdb.sql(query).df()
+ITable(df)
