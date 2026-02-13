@@ -20,7 +20,6 @@ def _tilfeldig_m_av_n_sanne(n: int, m: int) -> npt.NDArray[np.bool_]:
     return _indekser_til_boolsk(indekser, n)
 
 
-
 def bytt_2(bolsk_array: npt.NDArray[np.bool_]) -> Iterator[npt.NDArray[np.bool_]]:
     indekser_sanne: list[int] = []
     indekser_usanne: list[int] = []
@@ -52,7 +51,9 @@ def vurder_bytter(
         a_unike_totalt = cast(int, variabler.nunique(axis=0).sum())
 
     if a_unike_beste is None:
-        a_unike_beste = cast(int, variabler.loc[alltid_med | rundes_opp].nunique(axis=0).sum())
+        a_unike_beste = cast(
+            int, variabler.loc[alltid_med | rundes_opp].nunique(axis=0).sum()
+        )
 
     if a_unike_beste == a_unike_totalt:
         return rundes_opp
@@ -60,10 +61,10 @@ def vurder_bytter(
     rundes_opp_beste = rundes_opp
 
     for ny in bytt_2(rundes_opp.to_numpy()):
-        
+
         rundes_opp_ny = pd.Series(ny, rundes_opp.index)
         a_unike_ny = variabler.loc[alltid_med | rundes_opp_ny].nunique(axis=0).sum()
-        
+
         if a_unike_ny > a_unike_beste:
             a_unike_beste = a_unike_ny
             rundes_opp_beste = pd.Series(ny, rundes_opp.index)
@@ -106,7 +107,9 @@ def kontrolert_stratifisert_utvelging(
             index=kan_rundes.index[kan_rundes],
         )
 
-        rundes_opp = vurder_bytter(rundes_opp, strata_størrelser.index.to_frame(), alltid_med)
+        rundes_opp = vurder_bytter(
+            rundes_opp, strata_størrelser.index.to_frame(), alltid_med
+        )
 
         utvalgsstørelser += rundes_opp
 

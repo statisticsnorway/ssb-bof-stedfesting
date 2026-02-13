@@ -1,7 +1,6 @@
 from collections.abc import Iterator, Generator
 import itertools
 
-
 import tantivy
 import fiona
 

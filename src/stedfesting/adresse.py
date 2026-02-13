@@ -1,8 +1,9 @@
+from tantivy.tantivy import Query
 import pyarrow
 import tantivy
 from functools import partial
 from itertools import chain
-from typing import ClassVar, Self
+from typing import ClassVar, Self, cast
 import pandas as pd
 from pandas.api.typing import NAType
 from dataclasses import dataclass
@@ -31,6 +32,7 @@ postboksmønster = re.compile(
 )
 aksjeselskap = re.compile(r"\ba[\/\\.]?s$", flags=re.IGNORECASE)
 gård = re.compile(r"\bgård$", flags=re.IGNORECASE)
+
 
 @dataclass(slots=True)
 class GateAdresse:
@@ -66,13 +68,13 @@ class GateAdresse:
             )
             for token in gatetokens
         ]
-        adressesprøringer: list[tuple[Occur, Query]] = [
+        adressespøringer: list[tuple[Occur, Query]] = [
             (Occur.Must, Query.boolean_query(gatenavnspørringer)),
             (Occur.Must, Query.term_query(schema, "husnummer", self.husnummer)),
             (Occur.Must, Query.term_query(schema, "postnummer", self.postnummer)),
         ]
         if not pd.isna(self.husbokstav):
-            adressesprøringer.append(
+            adressespøringer.append(
                 (
                     Occur.Must,
                     Query.term_query(
@@ -81,11 +83,11 @@ class GateAdresse:
                 )
             )
         else:
-            adressesprøringer.append(
+            adressespøringer.append(
                 (Occur.MustNot, Query.term_query(schema, "husbokstav", "b"))
             )
 
-        return Query.boolean_query(adressesprøringer)
+        return Query.boolean_query(adressespøringer)
 
     def få_dokument(self, adresseid) -> Document:
         doc = Document()
@@ -110,7 +112,7 @@ class GateAdresse:
                 "poststed": self.poststed,
                 "kommunenummer": self.kommunenummer,
             },
-            type=self.ARROW_TYPE
+            type=self.ARROW_TYPE,
         )
 
 
@@ -134,14 +136,14 @@ class GateAdresseSpenn:
     poststed: str
     kommunenummer: int
 
-    def __post_init__(self):
+    def __post_init__(self: Self):
         if self.fra_husnummer > self.til_husnummer:
             self.fra_husnummer, self.til_husnummer = (
                 self.til_husnummer,
                 self.fra_husnummer,
             )
 
-    def få_spørring(self, schema: Schema):
+    def få_spørring(self: Self, schema: Schema) -> Query:
         gatetokens = pretokenize(self.gatenavn)
         gatenavnspørringer: list[tuple[Occur, Query]] = [
             (
@@ -177,7 +179,7 @@ class GateAdresseSpenn:
                 "poststed": self.poststed,
                 "kommunenummer": self.kommunenummer,
             },
-            type=self.ARROW_TYPE
+            type=self.ARROW_TYPE,
         )
 
 
@@ -185,14 +187,11 @@ def forretningadresse_fra_situtakk(situtakk: pd.DataFrame):
     adresselinje_felt = ["f_adr1", "f_adr2", "f_adr3"]
     situtakk = situtakk.set_index("orgnrbed")
 
-    adresselinjer = situtakk[adresselinje_felt].stack().astype(pd.StringDtype())
+    adresselinjer = cast(
+        pd.Series, situtakk[adresselinje_felt].stack().astype(pd.StringDtype())
+    )
 
-    # Noen ganger skrives det flere adresselinjer på samme linje, avskilt med komma.
-    # f.eks Skoleveien 8, leilighet H 0108
-    # Antagelig fordi det kun er lov med 3 adresselinjer i enhetsregisteret
-    # adresselinjer = adresselinjer.str.split(",|,", expand=True).stack()
-
-    # Noen adresselinjer innholde «html unicode escape»-sekvenser. Vi tolker disse.
+    # Noen adresselinjer innholder «html unicode escape»-sekvenser. Vi tolker disse.
     mask = adresselinjer.str.contains(unicode_html_escape)
     adresselinjer.loc[mask] = adresselinjer.loc[mask].map(unescape)
 
@@ -211,7 +210,7 @@ def forretningadresse_fra_situtakk(situtakk: pd.DataFrame):
                 "fkommune": pd.Int32Dtype(),
             }
         )
-        .apply(lambda r: GateAdresse(*r), axis=1, result_type="reduce")
+        .apply(lambda r: GateAdresse(*r), axis=1, result_type="reduce")  # type: ignore[reportCallIssue]
     )
 
     treff = linjer_renset.str.extractall(adressespennmønster)
@@ -227,7 +226,9 @@ def forretningadresse_fra_situtakk(situtakk: pd.DataFrame):
                 "fkommune": pd.Int32Dtype(),
             }
         )
-        .apply(lambda r: GateAdresseSpenn(*r), axis=1, result_type="reduce")
+        .apply(
+            lambda r: GateAdresseSpenn(*r), axis=1, result_type="reduce"
+        )  #  type: ignore[reportCallIssue]
     )
 
     return pd.concat((enkle_adresser, spenn_adresser), axis=0).sort_index()
