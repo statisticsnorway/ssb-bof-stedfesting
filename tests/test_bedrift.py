@@ -1,12 +1,16 @@
 import pytest
-from tantivy import Query
+from tantivy import Query, Index
+from stedfesting.analyzere import bygg_firmanavn_analyser
 from stedfesting.bedrift import Bedrift
-from stedfesting.innlasting_bedrifter import bygg_indeks
+from stedfesting.innlasting_bedrifter import bygg_skjema
 
 
 def lag_bedrift_index():
-    index = bygg_indeks()
+    index = Index(bygg_skjema())
     
+    firmanavn_analyser = bygg_firmanavn_analyser()
+    index.register_tokenizer("firmanavn", firmanavn_analyser)
+
     with index.writer() as writer:
 
         bedrifter = [

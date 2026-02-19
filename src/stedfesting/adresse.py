@@ -271,13 +271,12 @@ def søk_adresser(søke_indeks: Index, adresser: pd.Series):
     skjema = søke_indeks.schema
 
     adresser_gruppert = adresser.groupby(level="orgnrbed").aggregate(list)
-    result = (
-        adresser_gruppert.to_frame()
-        .apply(
+    score, result = zip(
+        *adresser_gruppert.map(
             partial(_søk_gateaddresse, søker=søker, skjema=skjema),
-            axis=1,
-            result_type="expand",
         )
-        .rename(columns={0: "score", 1: "adresse_id"})
     )
-    return result
+    return (
+        pd.Series(result, index=adresser_gruppert.index, name="adresse_id"),
+        pd.Series(score, index=adresser_gruppert.index, name="score"),
+    )

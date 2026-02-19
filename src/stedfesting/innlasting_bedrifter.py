@@ -1,3 +1,4 @@
+from pathlib import Path
 import re
 from typing import ClassVar, Self
 import shapely
@@ -18,6 +19,7 @@ import numpy as np
 
 
 from config.config import settings
+from stedfesting.analyzere import bygg_firmanavn_analyser
 from stedfesting.innlasting_gatadresse import enkel_analyser
 
 
@@ -28,7 +30,8 @@ def telefonnummer_til_int64(telefonnummer: str) -> int:
     if not telefonnummer.startswith(("+", "(+", "0")):
         tall += 47 * 10 ** int((np.floor(np.log10(tall)) + 1))
 
-    tall %= 2**64
+    # Hindrer overflow (største mulige tall tantivy kan håndtere)
+    tall %= 2**63
 
     return tall
 
@@ -123,7 +126,7 @@ class StedHåndterer(osmium.SimpleHandler):
         return True
 
     def _legg_til_nærmeste_adresse(self: Self, doc: Document, geom: shapely.Point):
-        radnummer = self.adresser.geometry.sindex.nearest(geom, return_all=False)[0, 0]
+        radnummer = self.adresser.geometry.sindex.nearest(geom, return_all=False)[1, 0]
         adresseid = self.adresser.index[radnummer].item()
         kommunenummer = self.adresser.at[adresseid, "kommunenummer"]
         postnummer = self.adresser.at[adresseid, "postnummer"]
@@ -196,9 +199,9 @@ class StedHåndterer(osmium.SimpleHandler):
 def bygg_skjema():
     return (
         tantivy.SchemaBuilder()
-        .add_text_field("navn", stored=True, tokenizer_name="default")
-        .add_text_field("kjede", stored=True, tokenizer_name="default")
-        .add_text_field("filial", stored=True, tokenizer_name="default")
+        .add_text_field("navn", stored=True, tokenizer_name="firmanavn")
+        .add_text_field("kjede", stored=True, tokenizer_name="firmanavn")
+        .add_text_field("filial", stored=True, tokenizer_name="firmanavn")
         .add_integer_field("kommunenummer", stored=True, indexed=True)
         .add_integer_field("telefonnummer", stored=True, indexed=True)
         .add_text_field("nace_kode", stored=True, tokenizer_name="raw")
@@ -208,8 +211,14 @@ def bygg_skjema():
     )
 
 
-def bygg_indeks():
-    return tantivy.Index(bygg_skjema())
+def bygg_indeks(path=Path("~/work/tantivy-index/bedrift")):
+    path = path.expanduser()
+    path.mkdir(parents=True, exist_ok=True)
+    index = tantivy.Index(bygg_skjema(), str(path), reuse=False)
+
+    firmanavn_analyser = bygg_firmanavn_analyser()
+    index.register_tokenizer("firmanavn", firmanavn_analyser)
+    return index
 
 
 def last_osm():

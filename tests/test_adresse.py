@@ -1,11 +1,17 @@
 import pytest
 import pandas as pd
-from stedfesting.innlasting_gatadresse import bygg_indeks, pretokenize
+from tantivy import Index
+from stedfesting.analyzere import bygg_raw_analyser, enkel_analyser
+from stedfesting.innlasting_gatadresse import bygg_skjema, pretokenize
 from stedfesting.adresse import GateAdresse, søk_adresser
 
 
 def lag_adresse_index():
-    index = bygg_indeks()
+    index = Index(bygg_skjema(),  reuse=False)
+
+    små_bokstaver_analyser = bygg_raw_analyser()
+    index.register_tokenizer("gatenavn", enkel_analyser)
+    index.register_tokenizer("små", små_bokstaver_analyser)
 
     with index.writer() as writer:
 

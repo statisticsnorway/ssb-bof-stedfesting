@@ -1,5 +1,6 @@
 from collections.abc import Iterator, Generator
 import itertools
+from pathlib import Path
 
 import tantivy
 import fiona
@@ -22,8 +23,10 @@ def bygg_skjema():
     )
 
 
-def bygg_indeks():
-    index = tantivy.Index(bygg_skjema())
+def bygg_indeks(path=Path("~/work/tantivy-index/gateadresse")):
+    path = path.expanduser()
+    path.mkdir(parents=True, exist_ok=True)
+    index = tantivy.Index(bygg_skjema(), str(path), reuse=False)
 
     små_bokstaver_analyser = bygg_raw_analyser()
     index.register_tokenizer("gatenavn", enkel_analyser)

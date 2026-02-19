@@ -17,7 +17,7 @@ ORDLISTE_STED = [
     "senter",
     "storsenter",
     "kjøpesenter",
-    "butikksenter"
+    "butikksenter",
     "shoppingsenter",
     "helsesenter",
     "legesenter",
@@ -174,8 +174,8 @@ def bedrift_fra_situtakk(situtakk: pd.DataFrame) -> pd.Series:
             situtakk["nace1_sn07"],
             telefonnummer,
             steder,
-            kommunenummer,
-            postnummer,
+            kommunenummer.astype(pd.Int64Dtype()),
+            postnummer.astype(pd.Int64Dtype()),
         ],
         axis="columns",
         keys=bedrift_felt,
@@ -203,13 +203,12 @@ def søk_bedrifter(søke_indeks: Index, bedrifter: pd.Series):
     søker = søke_indeks.searcher()
     skjema = søke_indeks.schema
 
-    result = (
-        bedrifter.to_frame()
-        .apply(
+    score, result = zip(
+        *bedrifter.map(
             partial(_søk_bedrift, søker=søker, skjema=skjema),
-            axis=1,
-            result_type="expand",
         )
-        .rename(columns={0: "score", 1: "adresse_id"})
     )
-    return result
+    return (
+        pd.Series(result, index=bedrifter.index, name="adresse_id"),
+        pd.Series(score, index=bedrifter.index, name="score"),
+    )
