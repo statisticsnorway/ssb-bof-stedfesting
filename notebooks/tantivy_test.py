@@ -1,12 +1,14 @@
 # %%
+from pathlib import Path
 import pandas as pd
 import pyarrow.compute as pc
 from itables.widget import ITable
 import pyogrio
+import tantivy
 from stedfesting.adresse import forretningadresse_fra_situtakk, søk_adresser
 from stedfesting.bedrift import bedrift_fra_situtakk, søk_bedrifter
 from stedfesting.innlasting_gatadresse import last_adresser
-from stedfesting.innlasting_bedrifter import last_osm
+from stedfesting.innlasting_bedrifter import bygg_skjema, last_osm
 
 # %%
 situtakk = pd.read_parquet(
@@ -20,8 +22,8 @@ situtakk = pd.read_parquet(
         "f_adr2",
         "f_adr3",
         "f_postnr",
-        "p_postnr",
         "f_postst",
+        "p_postnr",
         "fkommune",
         "pkommune",
         "telefon",
@@ -36,17 +38,6 @@ situtakk = pd.read_parquet(
 )
 
 # %%
-# situtakk = situtakk.sample(60_000)
-enkle_adresser = forretningadresse_fra_situtakk(situtakk)
-
-# %%
-søkeindeks = last_adresser()
-
-# %%
-resultat, score = søk_adresser(søkeindeks, enkle_adresser)
-
-
-# %%
 veiadresser = pyogrio.read_dataframe(
     "https://nedlasting.geonorge.no/geonorge/Basisdata/MatrikkelenAdresse/GML/Basisdata_0000_Norge_25833_MatrikkelenAdresse_GML.zip",
     layer="Vegadresse",
@@ -55,32 +46,97 @@ veiadresser = pyogrio.read_dataframe(
 ).set_index("adresseId")
 
 # %%
-vellyket = resultat[resultat.notna()]
-feilet = resultat[resultat.isna()]
+# situtakk = situtakk.sample(60_000)
+enkle_adresser = forretningadresse_fra_situtakk(situtakk)
 
 # %%
-vellyket = pd.concat([vellyket, score], axis="columns", join="inner").join(veiadresser, on="adresse_id", how="left")
-
+søkeindeks = last_adresser()
 
 # %%
-(situtakk
-    .join(vellyket.rename(columns="tantivy_{}".format), how="inner", on="orgnrbed")
-    .to_parquet("/buckets/produkt/temp/velyket_stedfesting_p2025_v2.parquet")
+søkeindeks_osm = tantivy.Index(
+    bygg_skjema(),
+    Path("~/work/tantivy-index/bedrift").expanduser().__fspath__(),
+    reuse=True,
 )
-(situtakk
-    .loc[situtakk["orgnrbed"].isin(feilet.index)]
-    .to_parquet("/buckets/produkt/temp/feilet_stedfesting_p2025_v2.parquet")
+søkeindeks_osm.searcher().num_docs
+
+# %%
+resultat, score = søk_adresser(søkeindeks, enkle_adresser)
+
+# %%
+vellyket = (
+    situtakk.set_index("orgnrbed")
+    .join([resultat, score], how="inner")
+    .dropna(subset=["adresse_id", "score"], axis="index")
+    .join(veiadresser, on="adresse_id")
 )
 
 # %%
-feilet_uttak = pd.read_parquet("/buckets/produkt/temp/feilet_stedfesting_p2025_v2.parquet")
-ITable(feilet_uttak)
+vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2025.parquet")
 
 # %%
-søkeindeks_sted = last_osm()
+søkeindeks_osm = last_osm()
+
+# %%
+søkeindeks_osm = tantivy.Index(
+    bygg_skjema(),
+    Path("~/work/tantivy-index/bedrift").expanduser().__fspath__(),
+    reuse=True,
+)
+søkeindeks_osm.searcher().num_docs
 
 # %%
 bedrifter = bedrift_fra_situtakk(situtakk)
 
 # %%
-resultat, score = søk_bedrifter(søkeindeks, bedrifter)
+resultat, score = søk_bedrifter(søkeindeks_osm, bedrifter)
+
+# %%
+vellyket_osm = (
+    situtakk.set_index("orgnrbed")
+    .join([resultat, score], how="inner")
+    .dropna(subset=["adresse_id", "score"], axis="index")
+    .join(veiadresser, on="adresse_id")
+)
+
+
+# %%
+vellyket_osm.to_parquet(
+    "/buckets/produkt/temp/vellyket_stedfesting_openstreetmap_p2025.parquet"
+)
+
+# %%
+ITable(
+    vellyket_osm[
+        [
+            "navn",
+            "karakt",
+            "f_adr1",
+            "f_adr2",
+            "f_adr3",
+            "score",
+            "adressenavn",
+            "nummer",
+            "bokstav",
+        ]
+    ]
+)
+
+# %%
+ITable(
+    vellyket_osm.loc[
+        vellyket_osm["navn"].str.contains("Vinmonopolet"),
+        [
+            "navn",
+            "karakt",
+            "f_adr1",
+            "f_adr2",
+            "f_adr3",
+            "score",
+            "adressenavn",
+            "bokstav",
+            "nummer",
+        ],
+    ]
+)
+# %%
