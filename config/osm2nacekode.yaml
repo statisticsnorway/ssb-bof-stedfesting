@@ -4,7 +4,7 @@ osm2nacekode:
       - key: "shop"
         value: "convenience"
       - key: "shop"
-        value: "supermarked"
+        value: "supermarket"
   - nace: "47.120"
     tags:
       - key: "shop"
@@ -64,7 +64,7 @@ osm2nacekode:
       - key: "shop"
         value: "fuel"
   - nace: "47.400"
-    keys:
+    tags:
       - key: "shop"
         value: "computer"
       - key: "shop"
@@ -185,8 +185,6 @@ osm2nacekode:
     tags:
       - key: "shop"
         value: "gift"
-      - key: "shop"
-        value: "religion"
   - nace: "51.100"
     tags:
     - key: "tourism"

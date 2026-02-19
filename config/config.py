@@ -1,5 +1,6 @@
+from collections import defaultdict
 import datetime
-from pydoc import ttypager
+import logging
 
 import dateutil.parser
 from dynaconf import Dynaconf
@@ -29,6 +30,37 @@ def standard_mappe_hook(settings):
     data = {"gcs": {"mapper": mappestier}, "dynaconf_merge": True}
 
     return data
+
+
+def arbeidssted_hook(settings):
+    arbeidsteder: dict[str, list[str]] = {
+        item["key"]: item["values"] for item in settings.er_arbeidssted
+    }
+    arbeidsteder_i_nace: defaultdict[str, list[str]] = defaultdict(list)
+
+    for tag in (
+        tags for item in settings.osm2nacekode for tags in item.get("tags", [])
+    ):
+        arbeidsteder_i_nace[tag["key"]].append(tag["value"])
+
+    modified = False
+    merged: list[dict[str, list[str] | str]] = []
+    merged_keys = set(arbeidsteder_i_nace.keys()) | set(arbeidsteder.keys())
+
+    for key in sorted(merged_keys):
+        values = set(arbeidsteder.get(key, set()))
+        values_in_nace = set(arbeidsteder_i_nace.get(key, set()))
+        missing = values_in_nace - values
+        for missing_value in sorted(missing):
+            modified = True
+            logging.warning(
+                f'Openstreetmap tagen "{key}"="{missing_value}" finnes i innstilingslisten "osm2nacekode", men mangler i listen "er_arbeidssted"'
+            )
+        merged.append({"key": key, "values": list(values | values_in_nace)})
+
+    if modified:
+        data = {"er_arbeidssted": merged, "dynaconf_merge": True}
+        return data
 
 
 class GCSMapper(Box):
@@ -71,5 +103,5 @@ settings: Innstillinger = Innstillinger(
         "osm2nacekode.yaml",
     ],
     envvar_prefix="DYNACONF",
-    post_hooks=[standard_mappe_hook],
+    post_hooks=[standard_mappe_hook, arbeidssted_hook],
 )
