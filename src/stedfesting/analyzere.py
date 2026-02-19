@@ -47,7 +47,7 @@ ORG_FORMER = [
     "vpfo",
 ]
 
-STOP_ORD = ["", "og", "avd", "avdeling", "filial", "no", *ORG_FORMER]
+STOP_ORD = ["i", "og", "avd", "avdeling", "filial", "no", *ORG_FORMER]
 
 
 def bygg_enkel_analyser():

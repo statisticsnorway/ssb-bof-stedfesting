@@ -3,7 +3,6 @@ from functools import partial
 import re
 from typing import Self, cast
 from tantivy import Document, Occur, Query, Index, Schema, Searcher
-import tantivy
 import pandas as pd
 from pandas.api.typing import NAType
 from stedfesting.analyzere import enkel_analyser, firmanavn_analyser
@@ -62,15 +61,29 @@ class Bedrift:
 
         bedrift_spørringer: list[Query] = []
         bedrift_spørringer.extend(
-            Query.fuzzy_term_query(schema, "navn", token) for token in tokens_navn
+            (
+                Query.fuzzy_term_query(schema, "navn", token)
+                if (len(token) > 2) and not token.isdigit()
+                else Query.term_query(schema, "navn", token)
+            )
+            for token in tokens_navn
         )
         bedrift_spørringer.extend(
-            Query.fuzzy_term_query(schema, "kjede", token) for token in tokens_navn
+            (
+                Query.fuzzy_term_query(schema, "kjede", token)
+                if (len(token) > 2) and not token.isdigit()
+                else Query.term_query(schema, "kjede", token)
+            )
+            for token in tokens_navn
         )
         if not pd.isna(self.filial):
             tokens_filial = firmanavn_analyser.analyze(self.filial)
             bedrift_spørringer.extend(
-                Query.fuzzy_term_query(schema, "filial", token)
+                (
+                    Query.fuzzy_term_query(schema, "filial", token)
+                    if (len(token) > 2) and not token.isdigit()
+                    else Query.term_query(schema, "filial", token)
+                )
                 for token in tokens_filial
             )
         if not pd.isna(self.telefonnummer):
