@@ -7,7 +7,7 @@ import pyarrow.compute as pc
 from stedfesting.analyzere import bygg_enkel_analyser, bygg_firmanavn_analyser
 
 # %%
-path = "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet"
+path = "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
 df = pd.read_parquet(
     path,
     columns=["navn", "karakt"],

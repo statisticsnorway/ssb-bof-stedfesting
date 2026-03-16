@@ -50,7 +50,7 @@ ER_STED = re.compile(rf"\b({r'|'.join(ORDLISTE_STED)})\b")
 class Bedrift:
     navn: str
     filial: str | None | NAType
-    nace1_sn07: str | None | NAType
+    sn2025_1: str | None | NAType
     telefonnummer: int | None | NAType
     sted: str | None | NAType
     kommunenummer: int
@@ -102,8 +102,8 @@ class Bedrift:
                 (
                     Occur.Should,
                     (
-                        Query.term_query(schema, "nace_kode", self.nace1_sn07)
-                        if not pd.isna(self.nace1_sn07)
+                        Query.term_query(schema, "nace_kode", self.sn2025_1)
+                        if not pd.isna(self.sn2025_1)
                         else Query.empty_query()
                     ),
                 ),
@@ -141,8 +141,8 @@ class Bedrift:
         doc.add_text("kjede", self.navn)
         if not pd.isna(self.filial):
             doc.add_text("filial", self.filial)
-        if not pd.isna(self.nace1_sn07):
-            doc.add_text("nace_kode", self.nace1_sn07)
+        if not pd.isna(self.sn2025_1):
+            doc.add_text("nace_kode", self.sn2025_1)
         if not pd.isna(self.telefonnummer):
             doc.add_integer("telefonnummer", self.telefonnummer)
         doc.add_integer("kommunenummer", self.kommunenummer)
@@ -158,7 +158,7 @@ def bedrift_fra_situtakk(situtakk: pd.DataFrame) -> pd.Series:
     bedrift_felt = [
         "navn",
         "karakt",
-        "nace1_sn07",
+        "sn2025_1",
         "telefonnummer",
         "sted",
         "komm_nr",
@@ -184,7 +184,7 @@ def bedrift_fra_situtakk(situtakk: pd.DataFrame) -> pd.Series:
         [
             situtakk["navn"],
             situtakk["karakt"],
-            situtakk["nace1_sn07"],
+            situtakk["sn2025_1"],
             telefonnummer,
             steder,
             kommunenummer.astype(pd.Int64Dtype()),

@@ -20,7 +20,7 @@
 
 dapla_team = "bof-stedfesting"
 produktnavn = "stedfestet_data"
-periode = "@date 2025"
+periode = "@date 2026"
 
 [gcs."bøtter"]
     produkt = "@upath @format gs://ssb-{this.dapla_team}-data-produkt-prod"

@@ -8,12 +8,12 @@ from itables.widget import ITable
 
 # %%
 ITable(duckdb.sql("""
-SELECT navn, karakt, situttak.nace1_sn07, situttak.forg_for, situttak.f_adr1, situttak.f_adr2, situttak.f_adr3, situttak.f_postnr, situttak.f_postst, situttak.fkommune, situttak.p_adr1, ut_adr1, num_adr
+SELECT navn, karakt, situttak.sn2025_1, situttak.forg_for, situttak.f_adr1, situttak.f_adr2, situttak.f_adr3, situttak.f_postnr, situttak.f_postst, situttak.fkommune, situttak.p_adr1, ut_adr1, num_adr
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet" 
+"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
     AS situttak
 JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2025-01_v1.parquet"
+"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
     AS stedfestet
     ON situttak.bnr=stedfestet.bnr
 WHERE kobling = 'XX'
@@ -26,12 +26,12 @@ LIMIT 500;
 
 # %%
 ITable(duckdb.sql("""
-SELECT stedfestet.orgnrbed, situttak.navn, situttak.nace1_sn07, situttak.forg_for, stedfestet.f_adr1, stedfestet.f_adr2, stedfestet.f_adr3, kobling
+SELECT stedfestet.orgnrbed, situttak.navn, situttak.sn2025_1, situttak.forg_for, stedfestet.f_adr1, stedfestet.f_adr2, stedfestet.f_adr3, kobling
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet" 
+"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
     AS situttak
 JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2025-01_v1.parquet"
+"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
@@ -49,10 +49,10 @@ WHERE feilet.orgnrbed is null and kobling not like 'A%'
 ITable(duckdb.sql(query="""
 SELECT kobling, count(*)
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet" 
+"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
     AS situttak
 JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2025-01_v1.parquet"
+"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
@@ -83,7 +83,7 @@ SELECT
     situttak.orgnrbed,
     situttak.navn, situttak.karakt,
     ny.f_adr1, ny.f_adr2, ny.f_adr3, 
-    situttak.nace1_sn07, 
+    situttak.sn2025_1, 
     kodeliste."nærings_kode" "næringsgruppe n3",
     kodeliste.næringsbeskrivelse as "næringsbeskrivelse n3",
     situttak.forg_for, 
@@ -112,7 +112,7 @@ df = duckdb.sql(query).df()
 ITable(df)
 
 # %%
-df.to_excel("/buckets/frasky/vof_sted_analyse_v2.xlsx")
+df.to_excel("/buckets/frasky/vof_sted_analyse_v3.xlsx")
 
 # %% [markdown]
 # Telling av hvor mange bedrifter som mangler informasjon.
@@ -125,7 +125,7 @@ SELECT
     sum("f_adr1" is null and "f_adr2" is null and "f_adr3" is null) as "mangler foretnings adresse",
     sum("f_postnr" is null and "p_postnr" is null) as "mangler postnummer", 
     sum("fkommune" is null and "pkommune" is null) as "mangler kommunenummer", 
-    sum("nace1_sn07" is null) as "mangler nace code", 
+    sum("sn2025_1" is null) as "mangler nace code", 
     FROM "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
     AS situttak
 WHERE

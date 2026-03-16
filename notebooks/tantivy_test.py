@@ -12,7 +12,7 @@ from stedfesting.innlasting_bedrifter import bygg_skjema, last_osm
 
 # %%
 situtakk = pd.read_parquet(
-    "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2025-01_v1.parquet",
+    "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet",
     dtype_backend="pyarrow",
     columns=[
         "orgnrbed",
@@ -29,7 +29,7 @@ situtakk = pd.read_parquet(
         "telefon",
         "org_form",
         "forg_for",
-        "nace1_sn07",
+        "sn2025_1",
     ],
     filters=(pc.field("status") == "B")
     & (pc.field("org_form") == "BEDR")
@@ -50,7 +50,7 @@ veiadresser = pyogrio.read_dataframe(
 enkle_adresser = forretningadresse_fra_situtakk(situtakk)
 
 # %%
-søkeindeks = last_adresser()
+søkeindeks_osm = last_adresser()
 
 # %%
 søkeindeks_osm = tantivy.Index(
@@ -72,7 +72,7 @@ vellyket = (
 )
 
 # %%
-vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2025.parquet")
+vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet")
 
 # %%
 søkeindeks_osm = last_osm()
@@ -102,7 +102,7 @@ vellyket_osm = (
 
 # %%
 vellyket_osm.to_parquet(
-    "/buckets/produkt/temp/vellyket_stedfesting_openstreetmap_p2025.parquet"
+    "/buckets/produkt/temp/vellyket_stedfesting_openstreetmap_p2026.parquet"
 )
 
 # %%
@@ -125,7 +125,7 @@ ITable(
 # %%
 ITable(
     vellyket_osm.loc[
-        vellyket_osm["navn"].str.contains("Vinmonopolet"),
+        vellyket_osm["navn"].str.contains("VINMONOPOLET"),
         [
             "navn",
             "karakt",
