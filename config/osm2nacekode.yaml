@@ -1,4 +1,11 @@
 osm2nacekode:
+  - nace: "43.200"
+    tags:
+      - key: "craft"
+        value: "plumber"
+      - key: "craft"
+        value: "electrician"
+
   - nace: "47.110"
     tags:
       - key: "shop"
@@ -43,6 +50,10 @@ osm2nacekode:
         value: "beverages"
       - key: "shop"
         value: "wine"
+  - nace: "47.260"
+    tags:
+      - key: "shop"
+        value: "tobacco"
   - nace: "47.270"
     tags:
       - key: "shop"
@@ -57,6 +68,12 @@ osm2nacekode:
         value: "spices"
       - key: "shop"
         value: "tea"
+      - key: "shop"
+        value: "nuts"
+      - key: "shop"
+        value: ice_cream"
+      - key: "amenity"
+        value: "ice_cream"
   - nace: "47.300"
     tags:
       - key: "amenity"
@@ -115,11 +132,30 @@ osm2nacekode:
         value: "appliance"
       - key: "shop"
         value: "electronics"
-  - nace: "47.550"
   - nace: "47.551"
+    tags:
+      - key: "shop"
+        value: "furniture"
+      - key: "shop"
+        value: "bed"
   - nace: "47.552"
+    tags:
+      - key: "shop"
+        value: "lighting"
   - nace: "47.553"
+    tags:
+      - key: "shop"
+        value: "kitchenware"
+      - key: "shop"
+        value: "pottery"
+      - key: "shop"
+        value: "houseware"
   - nace: "47.559"
+    tags:
+      - key: "shop"
+        value: "interior_decoration"
+      - key: "shop"
+        value: "baby_goods"
   - nace: "47.610"
     tags:
       - key: "shop"
@@ -179,19 +215,135 @@ osm2nacekode:
   - nace: "47.710"
     tags:
       - key: "shop"
-        value: "art"
+        value: "clothes"
+      - key: "shop"
+        value: "fashion_accessories"
   - nace: "47.720"
+    tags:
+      - key: "shop"
+        value: "shoes"
+      - key: "shop"
+        value: "leather"
+  - nace: "47.730"
+    tags:
+      - key: "shop"
+        value: "pharmacy"
+      - key: "healthcare"
+        value: "pharmacy"
+  - nace: "47.740"
+    tags:
+      - key: "shop"
+        value: "optician"
+      - key: "shop"
+        value: "hearing_aids"
+      - key: "shop"
+        value: "medical_supply"
+      - key: "shop"
+        value: "sunglasses"
+  - nace: "47.750"
+    tags:
+      - key: "shop"
+        value: "chemist"
+      - key: "shop"
+        value: "cosmetics"
+  - nace: "47.761"
+    tags:
+      - key: "shop"
+        value: "pet"
+  - nace: "47.762"
+    tags:
+      - key: "shop"
+        value: "florist"
+      - key: "shop"
+        value: "garden_centre"
+  - nace: "47.770"
+    tags:
+      - key: "shop"
+        value: "watches"
+      - key: "shop"
+        value: "jewelry"
   - nace: "47.780"
     tags:
       - key: "shop"
         value: "gift"
-  - nace: "51.100"
+      - key: "shop"
+        value: "trophy"
+      - key: "shop"
+        value: "religion"
+      - key: "shop"
+        value: "camera"
+      - key: "shop"
+        value: "optical_instruments"
+      - key: "shop"
+        value: "telescopes"
+      - key: "shop"
+        value: "cleaning_supplies"
+      - key: "shop"
+        value: "energy"
+  - nace: "47.790"
+    tags:
+      - key: "shop"
+        value: "antiques"
+      - key: "shop"
+        value: "charity"
+      - key: "shop"
+        value: "second_hand"
+    subtags:
+      - key: "second_hand"
+        value: "only"
+  - nace: "47.810"
+    tags:
+      - key: "shop"
+        value: "car"
+      - key: "shop"
+        value: "caravan"
+      - key: "shop"
+        value: "trailer"
+  - nace: "47.810"
+    tags:
+      - key: "shop"
+        value: "car_parts"
+      - key: "shop"
+        value: "car_repair"
+      - key: "shop"
+        value: "tyres"
+  - nace: "47.830"
+    tags:
+      - key: "shop"
+        value: "atv"
+      - key: "shop"
+        value: "motorcycle"
+      - key: "shop"
+        value: "motorcycle_repair"
+      - key: "shop"
+        value: "scooter"
+      - key: "shop"
+        value: "snowmobile"
+  - nace: "49.330"
+    tags:
+      - key: "office"
+        value: "taxi"
+  - nace: "49.420"
+    tags:
+      - key: "office"
+        value: "moving_company"
+  - nace: "53.100"
+    tags:
+      - key: "amenity"
+        value: "post_office"
+  - nace: "53.200"
+    tags:
+      - key: "office"
+        value: "courier"
+  - nace: "55.100"
     tags:
     - key: "tourism"
       value: "hotel"
     - key: "tourism"
       value: "motel"
-  - nace: "51.200"
+    - key: "tourism"
+      value: "spa"
+  - nace: "55.200"
     tags:
     - key: "tourism"
       value: "apartment"
@@ -201,3 +353,209 @@ osm2nacekode:
       value: "guest_house"
     - key: "tourism"
       value: "hostel"
+  - nace: "55.300"
+    tags:
+    - key: "tourism"
+      value: "camp_site"
+  - nace: "56.110"
+    tags:
+    - key: "amenity"
+      value: "restaurant"
+    - key: "amenity"
+      value: "fast_food"
+  - nace: "56.120"
+    tags:
+    - key: "amenity"
+      value: "fast_food"
+    - key: "amenity"
+      value: "ice_cream"
+    - key: "shop"
+      value: "ice_cream"
+    subtags:
+    - key: "street_vendor"
+      value: "yes"
+  - nace: "56.210"
+    tags:
+    - key: "craft"
+      value: "caterer"
+  - nace: "56.300"
+    tags:
+    - key: "amenity"
+      value: "bar"
+    - key: "amenity"
+      value: "pub"
+    - key: "amenity"
+      value: "nightclub"
+  - nace: "58.110"
+    tags:
+    - key: "office"
+      value: "publisher"
+  - nace: "58.120"
+    tags:
+    - key: "office"
+      value: "newspaper"
+  - nace: "58.210"
+    tags:
+    - key: "office"
+      value: "it"
+  - nace: "62.100"
+    tags:
+    - key: "office"
+      value: "it"
+  - nace: "62.200"
+    tags:
+    - key: "office"
+      value: "it"
+  - nace: "62.900"
+    tags:
+    - key: "office"
+      value: "it"
+  - nace: "68.110"
+    tags:
+    - key: "office"
+      value: "estate_agent"
+  - nace: "73.110"
+    tags:
+    - key: "office"
+      value: "advertising_agency"
+  - nace: "74.200"
+    tags:
+    - key: "craft"
+      value: "photographer"
+  - nace: "74.300"
+    tags:
+    - key: "amenity"
+      value: "veterinary"
+
+
+  - nace: "85.100"
+    tags:
+    - key: "amenity"
+      value: "kindergarten"
+    # Grunnskole
+  - nace: "85.201"
+    tags:
+    - key: "amenity"
+      value: "school"
+    subtags:
+    - key: "isced:level"
+      value: "1"
+    - key: "isced:level"
+      value: "2"
+    - key: "isced:level"
+      value: "1-2"
+  - nace: "85.310"
+    tags:
+    - key: "amenity"
+      value: "school"
+    subtags:
+    - key: "isced:level"
+      value: "3"
+  - nace: "85.320"
+    tags:
+    - key: "amenity"
+      value: "school"
+    subtags:
+    - key: "isced:level"
+      value: "3"
+  - nace: "85.330"
+    tags:
+    - key: "amenity"
+      value: "school"
+    subtags:
+    - key: "isced:level"
+      value: "4"
+  - nace: "85.401"
+    tags:
+    - key: "amenity"
+      value: "university"
+  - nace: "85.403"
+    tags:
+    - key: "amenity"
+      value: "college"
+  - nace: "86.100"
+    tags:
+    - key: "healthcare"
+      value: "hospital"
+  - nace: "86.210"
+    tags:
+    - key: "healthcare"
+      value: "doctor"
+  - nace: "86.221"
+    tags:
+    - key: "healthcare"
+      value: "clinic"
+  - nace: "86.222"
+    tags:
+    - key: "healthcare"
+      value: "physiotherapist"
+  - nace: "86.230"
+    tags:
+    - key: "healthcare"
+      value: "dentist"
+  - nace: "86.930"
+    tags:
+    - key: "healthcare"
+      value: "physiotherapist"
+
+  - nace: "93.130"
+    tags:
+    - key: "leisure"
+      value: "fitness_centre"
+
+  - nace: "94.200"
+    tags:
+      - key: "office"
+        value: "union"
+  - nace: "94.910"
+    tags:
+      - key: "amenity"
+        value: "place_of_worship"
+    subtags:
+      - key: "association"
+        value: "religious"
+  - nace: "94.920"
+    tags:
+      - key: "office"
+        value: "political_party"
+  - nace: "94.991"
+    tags:
+      - key: "office"
+        value: "charity"
+  - nace: "94.992"
+    tags:
+      - key: "office"
+        value: "association"
+
+  - nace: "95.290"
+    tags:
+      - key: "shop"
+        value: "locksmith"
+      - key: "craft"
+        value: "key_cutter"
+
+  - nace: "96.210"
+    tags:
+      - key: "shop"
+        value: "hairdresser"
+
+  - nace: "96.210"
+    tags:
+      - key: "shop"
+        value: "hairdresser"
+  - nace: "96.220"
+    tags:
+      - key: "shop"
+        value: "beauty"
+  - nace: "96.230"
+    tags:
+      - key: "shop"
+        value: "massage"
+      - key: "leisure"
+        value: "sauna"
+      - key: "leisure"
+        value: "tanning_salon"
+  - nace: "96.300"
+    tags:
+      - key: "shop"
+        value: "funeral_directors"

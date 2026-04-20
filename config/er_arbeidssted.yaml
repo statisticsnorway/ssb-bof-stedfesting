@@ -1,6 +1,7 @@
 er_arbeidssted:
   - key: office
     values: [
+      "advertising_agency",
       "company",
       "government",
       "diplomatic",
@@ -8,6 +9,10 @@ er_arbeidssted:
       "it",
       "newspaper",
       "lawyer",
+      "publisher",
+      "taxi",
+      "moving_company",
+      "courier",
     ]
   - key: "amenity"
     values: [
@@ -15,14 +20,20 @@ er_arbeidssted:
       "bank",
       "cafe",
       "fast_food",
+      "ice_cream",
       "restaurant",
+      "bar",
+      "pub",
+      "nightclub",
       "kindergarten",
       "school",
       "college",
       "university",
       "library",
       "cinema",
-      "place_of_worship"
+      "place_of_worship",
+      "veterinary",
+      "post_office"
     ]
   - key: "shop"
     values: [
@@ -33,6 +44,7 @@ er_arbeidssted:
       "antiques",
       "appliance",
       "art",
+      "atv",
       "bag",
       "bakery",
       "bathroom_furnishing",
@@ -91,6 +103,7 @@ er_arbeidssted:
       "hifi",
       "houseware",
       "hunting",
+      "ice_cream",
       "interior_decoration",
       "jewelry",
       "kiosk",
@@ -164,11 +177,13 @@ er_arbeidssted:
       "photographer",
       "sawmill",
       "carpenter",
-      "caterer"
+      "caterer",
+      "key_cutter",
     ]
   - key: "tourism"
     values: [
       "apartment",
+      "camp_site",
       "chalet",
       "guest_house",
       "hotel",
