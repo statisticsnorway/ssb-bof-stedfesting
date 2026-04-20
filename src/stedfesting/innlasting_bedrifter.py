@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-from typing import ClassVar, Self
+from typing import ClassVar, Self, cast
 import shapely
 import shapely.ops
 import tantivy
@@ -16,11 +16,14 @@ import pyogrio
 from tempfile312 import NamedTemporaryFile
 from pyproj import Transformer, CRS
 import numpy as np
+import logging
 
 
 from config.config import settings
 from stedfesting.analyzere import bygg_firmanavn_analyser
 from stedfesting.innlasting_gatadresse import enkel_analyser
+
+logger = logging.getLogger(__name__)
 
 
 def telefonnummer_til_int64(telefonnummer: str) -> int:
@@ -43,7 +46,12 @@ class StedHåndterer(osmium.SimpleHandler):
         for tag in item.get("tags", [])
     }
 
-    def __init__(self: Self, adresser: gpd.GeoDataFrame, skriver: tantivy.IndexWriter):
+    def __init__(
+        self: Self,
+        adresser: gpd.GeoDataFrame,
+        postnummerområder: gpd.GeoDataFrame,
+        skriver: tantivy.IndexWriter,
+    ):
         self.adresser = gpd.GeoDataFrame(
             {
                 "adresseId": adresser["adresseId"],
@@ -59,8 +67,11 @@ class StedHåndterer(osmium.SimpleHandler):
             geometry=adresser.geometry,
         ).set_index("adresseId")
         self.skriver = skriver
+        self.postnummerområder = postnummerområder
         wgs_proj = CRS.from_epsg(4326)
-        self.projektorer = Transformer.from_crs(wgs_proj, adresser.crs).transform
+        self.projektorer = Transformer.from_crs(
+            wgs_proj, adresser.crs, always_xy=True
+        ).transform
         super().__init__()
 
     def node(self: Self, n: osmium.osm.Node):
@@ -72,7 +83,7 @@ class StedHåndterer(osmium.SimpleHandler):
         doc.add_text("openstreetmapid", osmid)
         har_adresse = self._legg_til_adresse_id(doc, n.tags)
         if not har_adresse:
-            plassering = shapely.Point(n.location.lat, n.location.lon)
+            plassering = shapely.Point(n.location.lon, n.location.lat)
             plassering = shapely.ops.transform(self.projektorer, plassering)
             self._legg_til_nærmeste_adresse(doc, plassering)
 
@@ -88,6 +99,13 @@ class StedHåndterer(osmium.SimpleHandler):
         doc = self._dokument(a.tags)
         if not doc:
             return
+
+        har_adresse = self._legg_til_adresse_id(doc, a.tags)
+        if not har_adresse:
+            polygon = shapely.geometry.shape(a)
+            polygon = shapely.ops.transform(self.projektorer, polygon)
+            plassering = polygon.representative_point()
+            self._legg_til_nærmeste_adresse(doc, plassering)
 
         osmid = f"{'w' if a.from_way() else 'r'}/{a.orig_id}"
         doc.add_text("openstreetmapid", text=osmid)
@@ -126,10 +144,40 @@ class StedHåndterer(osmium.SimpleHandler):
         return True
 
     def _legg_til_nærmeste_adresse(self: Self, doc: Document, geom: shapely.Point):
-        radnummer = self.adresser.geometry.sindex.nearest(geom, return_all=False)[1, 0]
-        adresseid = self.adresser.index[radnummer].item()
+        # Nærmeste adresse kan noen ganger være i et annet postnummer,
+        # hvis POIen er i et sort butikklokale, og det er mange boligadresser over gata.
+        # f.eks Kiwi på Karlsrud, hvor adressen er i helt andre enden av bygget en det inngangen til butikken er.
+        # For å sørge for at vi finner en adresse i samme postnummer, må vi sjekke hvilket portnummmerområde vi er i først.
+        radnummere = self.postnummerområder.geometry.sindex.query(
+            geom, predicate="intersects"
+        )
+
+        try:
+            radnummer = radnummere[0]
+        except IndexError:
+            logger.info(f"{geom} ikke i et postnummerområde, for doc {doc.to_dict()}")
+            radnummer = self.adresser.sindex.nearest(geom, return_all=False)[1, 0]
+            adresseid = self.adresser.index[radnummer]
+            postnummer = self.adresser.at[adresseid, "postnummer"]
+        else:
+            postnummer = self.postnummerområder.index[radnummer]
+            adresser_i_postnummer = cast(
+                gpd.GeoSeries,
+                self.adresser.geometry.loc[self.adresser["postnummer"] == postnummer],
+            )
+
+            if len(adresser_i_postnummer) == 0:
+                radnummer = self.adresser.sindex.nearest(geom, return_all=False)[1, 0]
+                adresseid = self.adresser.index[radnummer]
+                postnummer = self.adresser.at[adresseid, "postnummer"]
+
+            else:
+                radnummer = adresser_i_postnummer.sindex.nearest(
+                    geom, return_all=False
+                )[1, 0]
+                adresseid = adresser_i_postnummer.index[radnummer]
+
         kommunenummer = self.adresser.at[adresseid, "kommunenummer"]
-        postnummer = self.adresser.at[adresseid, "postnummer"]
 
         doc.add_integer("adresseid", adresseid)
         doc.add_integer("postnummer", int(postnummer))
@@ -252,12 +300,18 @@ def last_osm():
     #
     #    tempfile.close()
 
+    postnummerområder = gpd.read_parquet(
+        "gs://ssb-bef-regional-data-delt-geodata-prod/regioner_data/klargjorte-data/postnummerområde_p2026-01_v1.parquet",
+        to_pandas_kwargs=dict(types_mapper=pd.ArrowDtype),
+    )[["flate"]]
+    # Fails with columns=["post_nr", "flate"] arguments.
+
     with indeks.writer() as skriver:
 
         fil = osmium.io.File(
             "/buckets/produkt/inndata/openstreetmap/norway-260208.osm.pbf"
         )
-        StedHåndterer(adresser, skriver).apply_file(
+        StedHåndterer(adresser, postnummerområder, skriver).apply_file(
             fil,
             filters=[
                 osmium.filter.KeyFilter(
@@ -267,6 +321,7 @@ def last_osm():
                     "man_made",
                 ),
                 osmium.filter.KeyFilter("name", "branch"),
+                osmium.filter.GeoInterfaceFilter(),
             ],
         )
 
