@@ -1,3 +1,4 @@
+import datetime
 from pathlib import Path
 import re
 from typing import ClassVar, Self, cast
@@ -11,9 +12,7 @@ import osmium
 import osmium.io
 import osmium.osm
 import osmium.filter
-import httpx
 import pyogrio
-from tempfile312 import NamedTemporaryFile
 from pyproj import Transformer, CRS
 import numpy as np
 import logging
@@ -104,6 +103,7 @@ class StedHåndterer(osmium.SimpleHandler):
         if not har_adresse:
             polygon = shapely.geometry.shape(a)
             polygon = shapely.ops.transform(self.projektorer, polygon)
+            # TODO: Avgrense søket til adresser inne i flata
             plassering = polygon.representative_point()
             self._legg_til_nærmeste_adresse(doc, plassering)
 
@@ -148,6 +148,8 @@ class StedHåndterer(osmium.SimpleHandler):
         # hvis POIen er i et sort butikklokale, og det er mange boligadresser over gata.
         # f.eks Kiwi på Karlsrud, hvor adressen er i helt andre enden av bygget en det inngangen til butikken er.
         # For å sørge for at vi finner en adresse i samme postnummer, må vi sjekke hvilket portnummmerområde vi er i først.
+
+        # TODO: Hente inn bygningsflater, og avgrense søket til adresser som er i samme bygning som POIen.
         radnummere = self.postnummerområder.geometry.sindex.query(
             geom, predicate="intersects"
         )
@@ -257,6 +259,9 @@ def bygg_skjema():
         .add_text_field("navn", stored=True, tokenizer_name="firmanavn")
         .add_text_field("kjede", stored=True, tokenizer_name="firmanavn")
         .add_text_field("filial", stored=True, tokenizer_name="firmanavn")
+        # Bruker altid "signed integer" (i64), istedenfor "unsigned integer" (u64), p.g.a feil i tantivy bindingene.
+        # Kan byttes ut når ny versjon av tantivy-py er publisert.
+        # https://github.com/quickwit-oss/tantivy-py/pull/642
         .add_integer_field("kommunenummer", stored=True, indexed=True)
         .add_integer_field("telefonnummer", stored=True, indexed=True)
         .add_text_field("nace_kode", stored=True, tokenizer_name="raw")
@@ -277,7 +282,7 @@ def bygg_indeks(path=Path("~/work/tantivy-index/bedrift")):
     return index
 
 
-def last_osm():
+def last_osm(osm_dato: datetime.date):
     indeks = bygg_indeks()
 
     adresser = pyogrio.read_dataframe(
@@ -309,7 +314,7 @@ def last_osm():
     with indeks.writer() as skriver:
 
         fil = osmium.io.File(
-            "/buckets/produkt/inndata/openstreetmap/norway-260208.osm.pbf"
+            f"/buckets/produkt/inndata/openstreetmap/norway_p{osm_dato:%Y-%m-%d}.osm.pbf"
         )
         StedHåndterer(adresser, postnummerområder, skriver).apply_file(
             fil,

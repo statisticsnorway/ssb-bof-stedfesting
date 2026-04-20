@@ -1,14 +1,27 @@
 # %%
+import datetime
 from pathlib import Path
+import subprocess
 import pandas as pd
 import pyarrow.compute as pc
 from itables.widget import ITable
 import pyogrio
 import tantivy
+import httpx
 from stedfesting.adresse import forretningadresse_fra_situtakk, søk_adresser
 from stedfesting.bedrift import bedrift_fra_situtakk, søk_bedrifter
-from stedfesting.innlasting_gatadresse import last_adresser
-from stedfesting.innlasting_bedrifter import bygg_skjema, last_osm
+from stedfesting.innlasting_gatadresse import (
+    last_adresser,
+    bygg_skjema as bygg_adresse_skjema,
+)
+from stedfesting.innlasting_bedrifter import (
+    last_osm,
+    bygg_skjema as bygg_bedrift_skjema,
+)
+from config.config import settings
+
+# %%
+mappe = settings.gcs.mapper
 
 # %%
 situtakk = pd.read_parquet(
@@ -50,18 +63,18 @@ veiadresser = pyogrio.read_dataframe(
 enkle_adresser = forretningadresse_fra_situtakk(situtakk)
 
 # %%
-søkeindeks_osm = last_adresser()
+søkeindeks_adresse = last_adresser()
 
 # %%
-søkeindeks_osm = tantivy.Index(
-    bygg_skjema(),
-    Path("~/work/tantivy-index/bedrift").expanduser().__fspath__(),
+søkeindeks_adresse = tantivy.Index(
+    bygg_adresse_skjema(),
+    Path("~/work/tantivy-index/gateadresse").expanduser().__fspath__(),
     reuse=True,
 )
-søkeindeks_osm.searcher().num_docs
+søkeindeks_adresse.searcher().num_docs
 
 # %%
-resultat, score = søk_adresser(søkeindeks, enkle_adresser)
+resultat, score = søk_adresser(søkeindeks_adresse, enkle_adresser)
 
 # %%
 vellyket = (
@@ -74,12 +87,30 @@ vellyket = (
 # %%
 vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet")
 
+
 # %%
-søkeindeks_osm = last_osm()
+with httpx.Client() as client:
+    response = client.get("https://download.geofabrik.de/europe/norway-latest.osm.pbf", follow_redirects=True)
+    response.raise_for_status()
+
+    oppdateringsdato_osm = datetime.datetime.strptime(
+        response.headers["Last-Modified"], r"%a, %d %b %Y %H:%M:%S %Z"
+    )
+    (
+        mappe.inndata
+        / "openstreetmap"
+        / f"norway_p{oppdateringsdato_osm:%Y-%m-%d}.osm.pbf"
+    ).write_bytes(response.content)
+
+subprocess.run("refresh-buckets")
+
+# %%
+oppdateringsdato_osm = datetime.date(2026, 4, 19)
+søkeindeks_osm = last_osm(oppdateringsdato_osm)
 
 # %%
 søkeindeks_osm = tantivy.Index(
-    bygg_skjema(),
+    bygg_bedrift_skjema(),
     Path("~/work/tantivy-index/bedrift").expanduser().__fspath__(),
     reuse=True,
 )
