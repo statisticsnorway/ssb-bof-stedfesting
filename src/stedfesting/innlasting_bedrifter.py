@@ -188,6 +188,13 @@ class StedHåndterer(osmium.SimpleHandler):
             nace_kode = self._få_nace_kode(tags)
             if nace_kode:
                 doc.add_text("nace_kode", nace_kode)
+            if "ref:NO:orgnr" in tags:
+                try:
+                    orgnummer = int(tags["ref:NO:orgnr"].replace(" ", ""))
+                except ValueError:
+                    pass
+                else:
+                    doc.add_integer("orgnummmer", orgnummer)
 
         if self._er_annet_sted(tags) and tags.get("name"):
             doc = Document()
@@ -207,6 +214,7 @@ def bygg_skjema():
         .add_text_field("nace_kode", stored=True, tokenizer_name="raw")
         .add_integer_field("postnummer", stored=True, indexed=True)
         .add_integer_field("adresseid", stored=True)
+        .add_integer_field("orgnummer", stored=True)
         .build()
     )
 
