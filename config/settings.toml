@@ -19,7 +19,6 @@
 # You can select which environment to use in the file config/config.py.
 
 dapla_team = "bof-stedfesting"
-produktnavn = "stedfestet_data"
 periode = "@date 2026"
 
 [gcs."bøtter"]
@@ -29,4 +28,4 @@ periode = "@date 2026"
 
 [gcs.mapper]
     midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp/"
-    frasky = "@upath @format {this.gcs.bøtter.frasky}{this.produktnavn}"
+    frasky = "@upath @format {this.gcs.bøtter.frasky}"

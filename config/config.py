@@ -18,9 +18,8 @@ def standard_mappe_hook(settings):
     datatilstander = "inndata", "klargjorte-data", "statistikk", "utdata"
     datatilstand_nøkler = "inndata", "klargjort", "statistikk", "utdata"
     produkt_bøtte = settings.gcs.bøtter.produkt
-    produktnavn = settings.produktnavn
     mappestier = {
-        nøkkel: produkt_bøtte / produktnavn / datatilstand
+        nøkkel: produkt_bøtte / datatilstand
         for datatilstand, nøkkel in zip(datatilstander, datatilstand_nøkler)
     }
 
