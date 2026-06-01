@@ -256,7 +256,7 @@ def _søk_gateaddresse(adresser: list[GateAdresse], skjema: Schema, søker: Sear
 
     for gateadresse in _sorter_adresser(adresser):
         spørring = gateadresse.få_spørring(skjema)
-        resultat = søker.search(spørring)
+        resultat = søker.search(spørring, count=False)
 
         if resultat.hits:
             score, plassering = resultat.hits[0]

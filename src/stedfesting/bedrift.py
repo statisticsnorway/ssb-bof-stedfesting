@@ -55,12 +55,16 @@ class Bedrift:
     sted: str | None | NAType
     kommunenummer: int
     postnummer: int
+    orgnummer: int
+    foretak_orgnummer: int
 
     def få_spørring(self: Self, schema: Schema):
         tokens_navn = firmanavn_analyser.analyze(self.navn)
+        delspørringer = []
 
-        bedrift_spørringer: list[Query] = []
-        bedrift_spørringer.extend(
+        # Søker etter bedriftsnavn, kjede og filal
+        navn_spørringer: list[Query] = []
+        navn_spørringer.extend(
             (
                 Query.fuzzy_term_query(schema, "navn", token)
                 if (len(token) > 2) and not token.isdigit()
@@ -68,7 +72,7 @@ class Bedrift:
             )
             for token in tokens_navn
         )
-        bedrift_spørringer.extend(
+        navn_spørringer.extend(
             (
                 Query.fuzzy_term_query(schema, "kjede", token)
                 if (len(token) > 2) and not token.isdigit()
@@ -78,7 +82,15 @@ class Bedrift:
         )
         if not pd.isna(self.filial):
             tokens_filial = firmanavn_analyser.analyze(self.filial)
-            bedrift_spørringer.extend(
+            navn_spørringer.extend(
+                (
+                    Query.fuzzy_term_query(schema, "navn", token)
+                    if (len(token) > 2) and not token.isdigit()
+                    else Query.term_query(schema, "navn", token)
+                )
+                for token in tokens_filial
+            )
+            navn_spørringer.extend(
                 (
                     Query.fuzzy_term_query(schema, "filial", token)
                     if (len(token) > 2) and not token.isdigit()
@@ -86,29 +98,40 @@ class Bedrift:
                 )
                 for token in tokens_filial
             )
+
         if not pd.isna(self.telefonnummer):
-            bedrift_spørringer.append(
+            navn_spørringer.append(
                 Query.term_query(schema, "telefonnummer", self.telefonnummer)
             )
 
-        bedrift_spørring = Query.boolean_query(
-            [
-                (
-                    Occur.Must,
-                    Query.boolean_query(
-                        [(Occur.Should, q) for q in bedrift_spørringer]
+        navn_spørring = Query.boolean_query(
+            [(Occur.Should, q) for q in navn_spørringer]
+        )
+
+        if not pd.isna(self.sn2025_1):
+            navn_spørring = Query.boolean_query(
+                [
+                    (Occur.Must, navn_spørring),
+                    (
+                        Occur.Should,
+                        (Query.term_query(schema, "nace_kode", self.sn2025_1)),
                     ),
-                ),
+                ]
+            )
+
+        delspørringer.append(navn_spørring)
+
+        orgnummer_spørring = Query.boolean_query(
+            [
+                (Occur.Should, Query.term_query(schema, "orgnummer", self.orgnummer)),
                 (
                     Occur.Should,
-                    (
-                        Query.term_query(schema, "nace_kode", self.sn2025_1)
-                        if not pd.isna(self.sn2025_1)
-                        else Query.empty_query()
-                    ),
+                    Query.term_query(schema, "orgnummer", self.foretak_orgnummer),
                 ),
             ]
         )
+
+        delspørringer.append(orgnummer_spørring)
 
         if not pd.isna(self.sted):
             tokens_sted = enkel_analyser.analyze(self.sted)
@@ -118,14 +141,14 @@ class Bedrift:
             sted_spørring = Query.boolean_query(
                 [(Occur.Should, q) for q in sted_spørringer]
             )
-        else:
-            sted_spørring = Query.empty_query()
+
+            delspørringer.append(sted_spørring)
 
         return Query.boolean_query(
             [
                 (
                     Occur.Must,
-                    Query.disjunction_max_query([bedrift_spørring, sted_spørring]),
+                    Query.disjunction_max_query(delspørringer),
                 ),
                 (
                     Occur.Must,

@@ -2,6 +2,7 @@ from collections.abc import Iterator, Generator
 import itertools
 from pathlib import Path
 
+from numpy import True_
 import tantivy
 import fiona
 
@@ -10,12 +11,15 @@ from config.config import settings
 
 
 def bygg_skjema():
+    # Bruker altid "signed integer" (i64), istedenfor "unsigned integer" (u64), p.g.a feil i tantivy bindingene.
+    # Kan byttes ut når ny versjon av tantivy-py er publisert.
+    # https://github.com/quickwit-oss/tantivy-py/pull/642
     return (
         tantivy.SchemaBuilder()
         .add_text_field("gatenavn", stored=True, tokenizer_name="gatenavn")
-        .add_integer_field("husnummer", stored=True, indexed=True)
-        .add_text_field("husbokstav", stored=True, tokenizer_name="små")
-        .add_integer_field("postnummer", stored=True, indexed=True)
+        .add_integer_field("husnummer", stored=True, indexed=True, fast=True)
+        .add_text_field("husbokstav", stored=True, tokenizer_name="små", fast=True)
+        .add_integer_field("postnummer", stored=True, indexed=True, fast=True)
         .add_text_field("poststed", stored=True, tokenizer_name="små")
         .add_integer_field("kommunenummer", stored=True, indexed=True)
         .add_integer_field("adresseid", stored=True)
@@ -43,7 +47,7 @@ def token_forkortelser(token) -> Generator[str, None, None]:
     """Finner forkortelser i ordlista, og legger til potensielle betydninger.
 
     Eksempelvis blir tokenet "v" om til tokenene "v", "veg", "vei", "vest" og "vestre"
-    Å gjøre om et token til flere kalles multiplexing. https://www.elastic.co/docs/reference/text-analysis/analysis-multiplexer-tokenfilter.
+    Å gjøre om ett token til flere kalles multiplexing. https://www.elastic.co/docs/reference/text-analysis/analysis-multiplexer-tokenfilter.
     """
     yield token
 
@@ -54,7 +58,7 @@ def token_forkortelser(token) -> Generator[str, None, None]:
 def token_suffix_spliter(token) -> Generator[str, None, None]:
     """Splitter token med endelser funnet i ordlista i to.
 
-    Eksempelvis blir tokenet "akersgata" om til "stor" og "gata".
+    Eksempelvis blir tokenet "akersgata" om til "akers" og "gata".
     Dette øker treffprosenten, slik at akersveien kan gi treff på akersgata.
     """
     for endelse in gatenavnendelser_stem:

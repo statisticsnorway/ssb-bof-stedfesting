@@ -24,6 +24,7 @@ dependencies = [
     "tempfile312 (>=1.0.1,<2.0.0)",
     "geopandas (>=1.1.3,<2.0.0)",
     "lonboard (>=0.15.0,<0.16.0)",
+    "phonenumbers (>=9.0.28,<10.0.0)",
 ]
 
 [tool.poetry]

@@ -7,11 +7,12 @@ from stedfesting.adresse import GateAdresse, søk_adresser
 
 
 def lag_adresse_index():
-    index = Index(bygg_skjema(),  reuse=False)
+    index = Index(bygg_skjema(), reuse=False)
 
     små_bokstaver_analyser = bygg_raw_analyser()
     index.register_tokenizer("gatenavn", enkel_analyser)
-    index.register_tokenizer("små", små_bokstaver_analyser)
+    index.register_tokenizer("små", enkel_analyser)
+    index.register_fast_field_tokenizer("små", små_bokstaver_analyser)
 
     with index.writer() as writer:
 
@@ -69,7 +70,7 @@ def test_velykket_søk(adresse, forventet):
     spørring = adresse.få_spørring(index.schema)
 
     searcher = index.searcher()
-    resultat = searcher.search(spørring)
+    resultat = searcher.search(spørring, count=False)
 
     assert resultat.hits
 
@@ -84,7 +85,10 @@ def test_søk():
     adresser = pd.Series(
         [
             GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
-        ], index = pd.MultiIndex.from_tuples([(974716887, "adr_1")], names=["orgnrbed", None])
+        ],
+        index=pd.MultiIndex.from_tuples(
+            [(974716887, "adr_1")], names=["orgnrbed", None]
+        ),
     )
 
     adr_id, _ = søk_adresser(index, adresser)

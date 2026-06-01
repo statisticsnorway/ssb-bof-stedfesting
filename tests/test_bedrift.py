@@ -1,5 +1,5 @@
 import pytest
-from tantivy import Query, Index
+from tantivy import Query, Index, Document
 from stedfesting.analyzere import bygg_firmanavn_analyser
 from stedfesting.bedrift import Bedrift
 from stedfesting.innlasting_bedrifter import bygg_skjema
@@ -14,37 +14,31 @@ def lag_bedrift_index():
     with index.writer() as writer:
 
         bedrifter = [
-            Bedrift(
-                "Statistisk sentralbyråd",
-                None,
-                "84.110",
-                4721090000,
-                None,
-                301,
-                131,
-            ),
-            Bedrift(
-                "Statistisk sentralbyråd",
-                None,
-                "84.110",
-                None,
-                "Jernbaneplassen",
-                3401,
-                2211,
-            ),
-            Bedrift(
-                "COOP Extra",
-                "Kongsvinger",
-                "47.111",
-                None,
-                None,
-                3401,
-                2212,
-            ),
+            Document.from_dict({
+                "navn": "Statistisk sentralbyrå",
+                "nace_kode": "84.110",
+                "telefonnummer": 4721090000,
+                "kommunenummer": 301,
+                "postnummer": 131,
+            }, index.schema),
+            Document.from_dict({
+                "navn": "Statistisk sentralbyrå",
+                "nace_kode": "84.110",
+                "sted": "Jernbaneplassen",
+                "kommunenummer": 3401,
+                "postnummer": 2211,
+            }, index.schema),
+            Document.from_dict({
+                "kjede": "COOP Extra",
+                "filial": "Kongsvinger",
+                "nace_kode": "47.111",
+                "kommunenummer": 3401,
+                "postnummer": 2212,
+            }, index.schema),
         ]
 
-        for i, bedrift in enumerate(bedrifter, start=1):
-            doc = bedrift.få_dokument(i)
+        for i, doc in enumerate(bedrifter, start=1):
+            doc.add_integer("adresseid", i)
             writer.add_document(doc)
 
     index.reload()
@@ -55,25 +49,29 @@ def lag_bedrift_index():
 testdata = [
     (
         Bedrift(
-            "Statistisk sentralbyråd",
+            "Statistisk sentralbyrå",
             None,
             "84.110",
             4721090000,
             None,
             301,
             131,
+            974716895,
+            972417807
         ),
         1,
     ),
     (
         Bedrift(
-            "Statistisk sentralbyråd",
+            "Statistisk sentralbyrå",
             "Avd. Kongsvinger",
             None,
             None,
             "Jernbaneplassen",
             3401,
             2211,
+            974716895,
+            972417807
         ),
         2,
     ),
@@ -86,6 +84,8 @@ testdata = [
             None,
             3401,
             2212,
+            995703564,
+            948432617,
         ),
         3,
     ),

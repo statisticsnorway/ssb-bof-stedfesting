@@ -90,7 +90,10 @@ vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet")
 
 # %%
 with httpx.Client() as client:
-    response = client.get("https://download.geofabrik.de/europe/norway-latest.osm.pbf", follow_redirects=True)
+    response = client.get(
+        "https://download.geofabrik.de/europe/norway-latest.osm.pbf",
+        follow_redirects=True,
+    )
     response.raise_for_status()
 
     oppdateringsdato_osm = datetime.datetime.strptime(
@@ -115,6 +118,13 @@ søkeindeks_osm = tantivy.Index(
     reuse=True,
 )
 søkeindeks_osm.searcher().num_docs
+
+# %%
+count = søkeindeks_osm.searcher().aggregate(
+    tantivy.Query.all_query(),
+    {"antall": {"value_count": {"field": "orgnummer"}}},
+)
+count
 
 # %%
 bedrifter = bedrift_fra_situtakk(situtakk)

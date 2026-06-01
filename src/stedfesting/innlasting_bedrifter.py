@@ -13,6 +13,7 @@ import osmium.io
 import osmium.osm
 import osmium.filter
 import pyogrio
+import phonenumbers
 from pyproj import Transformer, CRS
 import numpy as np
 import logging
@@ -27,12 +28,11 @@ logger = logging.getLogger(__name__)
 
 def telefonnummer_til_int64(telefonnummer: str) -> int:
 
-    tall = int("".join(filter(lambda s: s.isdigit(), telefonnummer)))
-
-    if not telefonnummer.startswith(("+", "(+", "0")):
-        tall += 47 * 10 ** int((np.floor(np.log10(tall)) + 1))
+    parsed = phonenumbers.parse(telefonnummer, "NO")
+    tall = cast(int, parsed.national_number)
 
     # Hindrer overflow (største mulige tall tantivy kan håndtere)
+    # (Kan endres til 64, hvis det byttes til unsigned integer)
     tall %= 2**63
 
     return tall
@@ -267,7 +267,7 @@ def bygg_skjema():
         .add_text_field("nace_kode", stored=True, tokenizer_name="raw")
         .add_integer_field("postnummer", stored=True, indexed=True)
         .add_integer_field("adresseid", stored=True)
-        .add_integer_field("orgnummer", stored=True)
+        .add_integer_field("orgnummer", stored=True, indexed=True, fast=True)
         .build()
     )
 
