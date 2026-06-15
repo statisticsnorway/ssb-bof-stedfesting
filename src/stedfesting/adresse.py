@@ -103,7 +103,7 @@ class GateAdresse:
         return doc
 
     def to_pyarrow_scalar(self):
-        pyarrow.scalar(
+        return pyarrow.scalar(
             {
                 "gatenavn": self.gatenavn,
                 "husnummer": self.husnummer,
