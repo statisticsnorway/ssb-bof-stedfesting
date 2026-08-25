@@ -7,7 +7,6 @@ import pandas as pd
 from multidict import MultiDict
 
 NPL = spacy.load("/buckets/produkt/ml_model/latest-model")
-NPL.add_pipe("overlapping_span_filter")
 NPL.add_pipe("ta_med_husbokstav")
 
 
@@ -69,7 +68,7 @@ UNION_TYPE = pa.sparse_union(
 )
 
 
-def doc_til_adresse(doc: Doc):
+def doc_til_adresse(doc: Doc) -> Adresse | AdresseSpenn | None:
     span_map = MultiDict((span.label_, span.text) for span in doc.spans["sc"])
     try:
         gatenavn = span_map.getone("gatenavn")
@@ -84,7 +83,7 @@ def doc_til_adresse(doc: Doc):
     else:
         fra_husnummer = max(husnummere)
         til_husnummer = min(husnummere)
-        AdresseSpenn(gatenavn, fra_husnummer, til_husnummer)
+        return AdresseSpenn(gatenavn, fra_husnummer, til_husnummer)
 
 
 def prosseser(fritekstadresse: pd.Series):

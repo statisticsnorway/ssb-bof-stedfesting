@@ -1,3 +1,3 @@
-from .spanfilter import overlapping_span_filter, ta_med_husbokstav
+from .spanfilter import  fyll_manglende, fjern_tomme
 #from .tokenizer import customize_tokenizer as _
 
