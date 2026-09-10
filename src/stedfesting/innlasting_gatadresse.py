@@ -18,7 +18,13 @@ def bygg_skjema():
         tantivy.SchemaBuilder()
         .add_text_field("gatenavn", stored=True, tokenizer_name="gatenavn")
         .add_integer_field("husnummer", stored=True, indexed=True, fast=True)
-        .add_text_field("husbokstav", stored=True, tokenizer_name="små", fast=True)
+        .add_text_field(
+            "husbokstav",
+            stored=True,
+            fast=True,
+            tokenizer_name="små",
+            index_option="basic",
+        )
         .add_integer_field("postnummer", stored=True, indexed=True, fast=True)
         .add_text_field("poststed", stored=True, tokenizer_name="små")
         .add_integer_field("kommunenummer", stored=True, indexed=True)
@@ -35,6 +41,7 @@ def bygg_indeks(path=Path("~/work/tantivy-index/gateadresse")):
     små_bokstaver_analyser = bygg_raw_analyser()
     index.register_tokenizer("gatenavn", enkel_analyser)
     index.register_tokenizer("små", små_bokstaver_analyser)
+    index.register_fast_field_tokenizer("små", små_bokstaver_analyser)
 
     return index
 
