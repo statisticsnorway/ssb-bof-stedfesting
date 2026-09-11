@@ -2,52 +2,74 @@
 import duckdb
 from itables.widget import ITable
 
+# %% [markdown]
+# # Koblingskoder
+# A1 Koblet til bokstavtro gatenavn, husnummer, husbokstav, postnummer og kommunenummer
+# A2 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer
+# A3 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* postnummer
+# A4 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer men *ikke* husbokstav
+# A5 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* husbokstav eller postnummer
+# L1 er koblet til landbruksregisteret
+# M1 er en koblet til en egen liste fra Brønnynsudsregisteret (gjelder 2 stk per 1. januar 2026)
+# N1 er koblet til byggningstypen, hvis det f.eks kun finnes en skole eller et sykehjem på postnummeret
+# R1 og R2 er koblet til eieren av enkeltpersonforetakets adresse. Dette gjøre kun for vise næringsgrupper. 
+# (Hvilket NACE koder?, og gjøres dette selv man har en annen kobling?)
+# V1 er koblet til en manuellt laget liste som ikke vedlikeholdes lengre (gjelder 144 bedrifter per 1. januar 2026)
+# V2 er utgått. Dette var annen manuell laget liste over butikker inne på Oslo lufthavn, Gardermoen.
+# Bedrifter med W* som koblingskode er ikke ordentlig stedfestet, men fått en tildelt en grunnkrets
+# W1 tildeler en grunnkrets fra historiske adresser fra adresserregisteret, som mangler et koordinat (gjelder 2 bedrifter per 1. januar 2026)
+# W2 tildeler en grunnkrets fra tilnærmet gatenavn, når det gatenavnet kun eksiterer i én grunnkrets i en gitt kommune, og kommunenummeret
+# W3 tildeler en grunnkrets fra et stedsnavn (fra hvor !?), postnummer og kommunernummer
+# W4 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene fra steg L1 har, med samme postnummer og kommunenummer 
+# (Ekslusivt steg L1, eller opptil steg L1?)
+# W5 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene kommunenummer med samme kommunenummer
+# (Fremdels kun steg L1 eller anderles nå?)
+# XX er ikke stedfestet overhode.
+
 
 # %% [markdown]
-# Bedrifter gammel metode ikke klarer å stedfeste, i det hele tatt (koblingskoden er 'XX')
+# Bedrifter ny metode klarer å stedfeste, 
+# og gammel metode ikke klarer å stedfeste (Starter på 'W' eller er 'XX)
 
 # %%
-ITable(duckdb.sql("""
-SELECT navn, karakt, situttak.sn2025_1, situttak.forg_for, situttak.f_adr1, situttak.f_adr2, situttak.f_adr3, situttak.f_postnr, situttak.f_postst, situttak.fkommune, situttak.p_adr1, ut_adr1, num_adr
+ITable(
+    duckdb.sql(
+        """
+SELECT 
+    situttak.orgnrbed, 
+    situttak.navn, 
+    situttak.sn2025_1, 
+    situttak.forg_for, 
+    situttak.f_adr1, 
+    situttak.f_adr2, 
+    situttak.f_adr3, 
+    vellykket.adressenavn,
+    vellykket.bokstav,
+    vellykket.nummer,
+    kobling
 FROM 
 "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
     AS situttak
-JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
-    AS stedfestet
-    ON situttak.bnr=stedfestet.bnr
-WHERE kobling = 'XX'
-LIMIT 500;
-"""
-).df())
-
-# %% [markdown]
-# Bedrifter ny metode ikke klarer å stedfeste på adresse, og gammel metode ikke klarer å stedfeste på adresse (dårligere enn 'AX')
-
-# %%
-ITable(duckdb.sql("""
-SELECT stedfestet.orgnrbed, situttak.navn, situttak.sn2025_1, situttak.forg_for, stedfestet.f_adr1, stedfestet.f_adr2, stedfestet.f_adr3, kobling
-FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
-    AS situttak
-JOIN
+LEFT JOIN
 "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/feilet_stedfesting.parquet"
-    AS feilet
-    ON feilet.orgnrbed=stedfestet.orgnrbed
-WHERE feilet.orgnrbed is null and kobling not like 'A%'
+"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+    AS vellykket
+    ON vellykket.orgnrbed=stedfestet.orgnrbed
+WHERE vellykket.orgnrbed is not null and (kobling like 'W%' or kobling = 'XX')
 ;"""
-).df())
+    ).df()
+)
+
 
 # %% [markdown]
-# Oppteling av koblingskoder for adresser vi klarer å stedfeste, men ikke eksisterende metode.
+# Oppteling av koblingskoder for adresser vi klarer å stedfeste.
 
 # %%
 ITable(duckdb.sql(query="""
-SELECT kobling, count(*)
+SELECT kobling, count(*) as antall
 FROM 
 "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
     AS situttak
@@ -56,13 +78,81 @@ JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/feilet_stedfesting.parquet"
-    AS feilet
-    ON feilet.orgnrbed=stedfestet.orgnrbed
-WHERE feilet.orgnrbed is null and kobling not like 'A%'
+"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+    AS vellykket
+    ON vellykket.orgnrbed=stedfestet.orgnrbed
+WHERE vellykket.orgnrbed is not null
 group by kobling
 ;"""
 ).df())
+
+# %% [markdown]
+# Opptellig av bedrifter der gammel metode gir perfekt match, men ny metode feiler.
+
+# %%
+ITable(duckdb.sql(query="""
+SELECT     situttak.orgnrbed, 
+    situttak.navn, 
+    situttak.sn2025_1, 
+    situttak.forg_for, 
+    situttak.f_adr1, 
+    situttak.f_adr2, 
+    situttak.f_adr3, 
+    stedfestet.gatenavn,
+    cast(stedfestet.hus_bruksnr as int) as husnummmer,
+    NULLIF(stedfestet.bokstav_alfa, '0000') as bokstav,
+    kobling
+FROM 
+"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
+    AS situttak
+JOIN
+"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+    AS stedfestet
+    ON situttak.orgnrbed=stedfestet.orgnrbed
+LEFT JOIN
+"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+    AS vellykket
+    ON vellykket.orgnrbed=stedfestet.orgnrbed
+WHERE vellykket.orgnrbed is null and stedfestet.kobling = 'A1'
+;"""
+).df())
+
+
+# %% [markdown]
+# Oppteling av koblingskoder for adresser vi ikke klarer å stedfeste.
+
+# %%
+ITable(duckdb.sql(query="""
+SELECT kobling, count(*) as antall
+FROM 
+"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
+    AS situttak
+JOIN
+"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+    AS stedfestet
+    ON situttak.orgnrbed=stedfestet.orgnrbed
+LEFT JOIN
+"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+    AS vellykket
+    ON vellykket.orgnrbed=stedfestet.orgnrbed
+WHERE vellykket.orgnrbed is null
+group by kobling
+;"""
+).df())
+
+# %% [markdown]
+# Opptelling alle koblingskoder
+
+# %%
+ITable(
+    duckdb.sql(
+        query="""
+SELECT kobling, count(*)
+FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+group by kobling
+;"""
+    ).df()
+)
 
 
 # %% [markdown]
