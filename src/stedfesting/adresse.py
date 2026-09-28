@@ -8,12 +8,10 @@ import pandas as pd
 from pandas.api.typing import NAType
 from dataclasses import dataclass
 import re
-from html import unescape
 from tantivy import Document, Occur, Query, Index, Schema, Searcher
 
 from stedfesting.innlasting_gatadresse import pretokenize
 
-unicode_html_escape = re.compile(r"&#\d{1,4};")
 # Slår ut på 'v ', kan stå for vestre, isedenfor ved v/skal være trygt
 motager = re.compile(r"^(?:c[\/\\.]?o|℅|ved|att)\b|^v[\/\\.]", flags=re.IGNORECASE)
 
@@ -190,10 +188,6 @@ def forretningadresse_fra_situtakk(situtakk: pd.DataFrame):
     adresselinjer = cast(
         pd.Series, situtakk[adresselinje_felt].stack().astype(pd.StringDtype())
     )
-
-    # Noen adresselinjer innholder «html unicode escape»-sekvenser. Vi tolker disse.
-    mask = adresselinjer.str.contains(unicode_html_escape)
-    adresselinjer.loc[mask] = adresselinjer.loc[mask].map(unescape)
 
     # Fjerne postbokser og nummer
     linjer_renset = adresselinjer.str.replace(postboksmønster, "", regex=True)
