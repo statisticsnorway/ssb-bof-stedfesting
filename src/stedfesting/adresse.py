@@ -278,9 +278,7 @@ def _søk_gateaddresse(adresser: list[GateAdresse], skjema: Schema, søker: Sear
         resultat = søker.search(spørring, count=False)
 
         if resultat.hits:
-            score, plassering = resultat.hits[0]
-            best_doc: Document = søker.doc(plassering)
-            return score, best_doc.get_first("adresseid")
+            return resultat.hits[0]
 
     return None, None
 
@@ -295,7 +293,13 @@ def søk_adresser(søke_indeks: Index, adresser: pd.Series):
             partial(_søk_gateaddresse, søker=søker, skjema=skjema),
         )
     )
-    return (
-        pd.Series(result, index=adresser_gruppert.index, name="adresse_id"),
-        pd.Series(score, index=adresser_gruppert.index, name="score"),
+    dokument_id = pd.Series(result, index=adresser_gruppert.index)
+    not_na = dokument_id[dokument_id.notna()]
+    adresse_id = søker.fast_field_values("adresseid", not_na.values)
+    adresse_id_serie = pd.Series(adresse_id, index=not_na.index, name="adresseid").reindex(
+        dokument_id.index
     )
+
+    score_serie = pd.Series(score, index=adresser_gruppert.index, name="score")
+
+    return adresse_id_serie, score_serie
