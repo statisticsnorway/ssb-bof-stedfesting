@@ -1,36 +1,48 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import pytest
 import pandas as pd
 from tantivy import Index
 from stedfesting.analyzere import bygg_raw_analyser, enkel_analyser
 from stedfesting.innlasting_gatadresse import bygg_skjema, pretokenize
-from stedfesting.adresse import GateAdresse, søk_adresser
+from stedfesting.adresse import (
+    GateAdresse,
+    forretningadresse_fra_situtakk,
+    søk_adresser,
+)
+from stedfesting.adresse import GateAdresseSpenn
 
 
-def lag_adresse_index():
-    index = Index(bygg_skjema(), reuse=False)
+@pytest.fixture()
+def adresse_index():
+    with TemporaryDirectory() as tempdir:
 
-    små_bokstaver_analyser = bygg_raw_analyser()
-    index.register_tokenizer("gatenavn", enkel_analyser)
-    index.register_tokenizer("små", enkel_analyser)
-    index.register_fast_field_tokenizer("små", små_bokstaver_analyser)
+        index = Index(bygg_skjema(), Path(tempdir).expanduser().__fspath__(), reuse=False)
 
-    with index.writer() as writer:
+        små_bokstaver_analyser = bygg_raw_analyser()
+        index.register_tokenizer("gatenavn", enkel_analyser)
+        index.register_tokenizer("små", enkel_analyser)
+        index.register_fast_field_tokenizer("gatenavn", små_bokstaver_analyser)
+        index.register_fast_field_tokenizer("små", små_bokstaver_analyser)
 
-        adresser = [
-            GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
-            GateAdresse("Akersveien", 26, "B", 177, "Oslo", 301),
-            GateAdresse("Jernbaneplassen", 12, None, 2211, "Kongsvinger", 3401),
-            GateAdresse("Ottervegen", 23, None, 2211, "Kongsvinger", 3401),
-            GateAdresse("Kronprinsesse Märthas plass", 1, None, 160, "Oslo", 301),
-        ]
+        with index.writer() as writer:
 
-        for i, adresse in enumerate(adresser, start=1):
-            doc = adresse.få_dokument(i)
-            writer.add_document(doc)
+            adresser = [
+                GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
+                GateAdresse("Akersveien", 26, "B", 177, "Oslo", 301),
+                GateAdresse("Jernbaneplassen", 12, None, 2211, "Kongsvinger", 3401),
+                GateAdresse("Ottervegen", 23, None, 2211, "Kongsvinger", 3401),
+                GateAdresse("Kronprinsesse Märthas plass", 1, None, 160, "Oslo", 301),
+            ]
 
-    index.reload()
+            for i, adresse in enumerate(adresser, start=1):
+                doc = adresse.få_dokument(i)
+                writer.add_document(doc)
 
-    return index
+        index.reload()
+
+        yield index
 
 
 testdata = [
@@ -64,23 +76,20 @@ testdata = [
 
 
 @pytest.mark.parametrize("adresse,forventet", testdata)
-def test_velykket_søk(adresse, forventet):
-    index = lag_adresse_index()
+def test_velykket_søk(adresse_index: Index, adresse: GateAdresse | GateAdresseSpenn, forventet):
 
-    spørring = adresse.få_spørring(index.schema)
+    spørring = adresse.få_spørring(adresse_index.schema)
 
-    searcher = index.searcher()
+    searcher = adresse_index.searcher()
     resultat = searcher.search(spørring, count=False)
 
     assert resultat.hits
 
     _, address = resultat.hits[0]
-    best_doc = searcher.doc(address)
-    assert best_doc.get_first("adresseid") == forventet
+    assert searcher.fast_field_values("adresseid", [address])[0] == forventet
 
 
-def test_søk():
-    index = lag_adresse_index()
+def test_søk(adresse_index: Index):
 
     adresser = pd.Series(
         [
@@ -91,5 +100,25 @@ def test_søk():
         ),
     )
 
-    adr_id, _ = søk_adresser(index, adresser)
+    adr_id, _ = søk_adresser(adresse_index, adresser)
     adr_id.item() == 1
+
+
+def test_ta_ut_adresse():
+    df = pd.DataFrame.from_records(
+        [
+            {
+                "orgnrbed": "98212345",
+                "f_adr1": "Grønnegata 18 - 20",
+                "f_adr2": pd.NA,
+                "f_adr3": pd.NA,
+                "f_postnr": 1253,
+                "f_postst": "OSLO",
+                "fkommune": 301,
+            }
+        ],
+    ).astype(pd.StringDtype())
+    forventet = GateAdresseSpenn("Grønnegata", 18, 20, 1253, "OSLO", 301)
+    resultat = forretningadresse_fra_situtakk(df)
+
+    assert resultat.item() == forventet

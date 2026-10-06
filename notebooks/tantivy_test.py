@@ -1,13 +1,14 @@
 # %%
+from typing import cast
+
+import pandas as pd
+from pyarrow import compute as pc
 import datetime
 from pathlib import Path
-import subprocess
 import pandas as pd
 import pyarrow.compute as pc
 from itables.widget import ITable
-import pyogrio
 import tantivy
-import httpx
 from stedfesting.adresse import forretningadresse_fra_situtakk, søk_adresser
 from stedfesting.bedrift import bedrift_fra_situtakk, søk_bedrifter
 from stedfesting.innlasting_gatadresse import (
@@ -22,6 +23,7 @@ from config.config import settings
 
 # %%
 mappe = settings.gcs.mapper
+periode = settings.periode
 
 # %%
 situtakk = pd.read_parquet(
@@ -51,16 +53,24 @@ situtakk = pd.read_parquet(
 )
 
 # %%
-veiadresser = pyogrio.read_dataframe(
-    "https://nedlasting.geonorge.no/geonorge/Basisdata/MatrikkelenAdresse/GML/Basisdata_0000_Norge_25833_MatrikkelenAdresse_GML.zip",
-    layer="Vegadresse",
-    columns=["adresseId", "adressenavn", "nummer", "bokstav"],
-    read_geometry=False,
+filsti = (
+    mappe.inndata / "adresser" / f"adresser_intern_p{periode:%Y}_v1.parquet"
+)
+veiadresser = pd.read_parquet(
+    filsti.as_uri(),
+    columns=[
+        "adresseId",
+        "adressenavn",
+        "nummer",
+        "bokstav",
+        "kommunenummer",
+        "adressekode",
+    ],
 ).set_index("adresseId")
 
-# %%
-# situtakk = situtakk.sample(60_000)
-enkle_adresser = forretningadresse_fra_situtakk(situtakk)
+
+# %% [markdown]
+# Tar nå kun 30 sekunder🙂
 
 # %%
 søkeindeks_adresse = last_adresser()
@@ -74,6 +84,14 @@ søkeindeks_adresse = tantivy.Index(
 søkeindeks_adresse.searcher().num_docs
 
 # %%
+# situtakk = situtakk.sample(60_000)
+enkle_adresser = forretningadresse_fra_situtakk(situtakk)
+
+# %% [markdown]
+# Tar 45 minutter.
+# TODO lage batch API for tantivy for å få opp farta.
+
+# %%
 resultat, score = søk_adresser(søkeindeks_adresse, enkle_adresser)
 
 # %%
@@ -81,31 +99,38 @@ vellyket = (
     situtakk.set_index("orgnrbed")
     .join([resultat, score], how="inner")
     .dropna(subset=["adresse_id", "score"], axis="index")
-    .join(veiadresser, on="adresse_id")
+    .join(
+        veiadresser[[
+            "adressenavn",
+            "nummer",
+            "bokstav",
+        ]],
+        on="adresse_id",
+    )
 )
 
 # %%
-vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet")
-
+vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026_v4.parquet")
 
 # %%
-with httpx.Client() as client:
-    response = client.get(
-        "https://download.geofabrik.de/europe/norway-latest.osm.pbf",
-        follow_redirects=True,
-    )
-    response.raise_for_status()
+def forklar(adresse_id, orgnummer: str, adresser: pd.Series):
+    matcher = adresser.loc[orgnummer]
+    forklaring = []
+    søker = søkeindeks_adresse.searcher()
+    skjema = søkeindeks_adresse.schema
+    for a in matcher:
+        spørring = cast(tantivy.Query, a.få_spørring(skjema))
+        eksakt_spørring = tantivy.Query.term_query(skjema, "adresseid", adresse_id)
+        _, docadress = søker.search(eksakt_spørring).hits[0]
+        
+        try:
+            forklaring.append(spørring.explain(søker, docadress))
+        except ValueError:
+            continue
 
-    oppdateringsdato_osm = datetime.datetime.strptime(
-        response.headers["Last-Modified"], r"%a, %d %b %Y %H:%M:%S %Z"
-    )
-    (
-        mappe.inndata
-        / "openstreetmap"
-        / f"norway_p{oppdateringsdato_osm:%Y-%m-%d}.osm.pbf"
-    ).write_bytes(response.content)
+    return forklaring
 
-subprocess.run("refresh-buckets")
+f = forklar(133197088, "921617992", enkle_adresser)[0]
 
 # %%
 oppdateringsdato_osm = datetime.date(2026, 4, 19)

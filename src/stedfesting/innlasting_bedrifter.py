@@ -12,19 +12,17 @@ import osmium
 import osmium.io
 import osmium.osm
 import osmium.filter
-import pyogrio
 import phonenumbers
 from pyproj import Transformer, CRS
-import numpy as np
 import logging
-
 
 from config.config import settings
 from stedfesting.analyzere import bygg_firmanavn_analyser
 from stedfesting.innlasting_gatadresse import enkel_analyser
 
 logger = logging.getLogger(__name__)
-
+mappe = settings.gcs.mapper
+periode = settings.periode
 
 def telefonnummer_til_int64(telefonnummer: str) -> int:
 
@@ -285,8 +283,10 @@ def bygg_indeks(path=Path("~/work/tantivy-index/bedrift")):
 def last_osm(osm_dato: datetime.date):
     indeks = bygg_indeks()
 
-    adresser = pyogrio.read_dataframe(
-        "zip+https://nedlasting.geonorge.no/geonorge/Basisdata/MatrikkelenAdresse/GML/Basisdata_0000_Norge_25833_MatrikkelenAdresse_GML.zip",
+    filsti_adresser = mappe.inndata / "adresser" / f"adresser_intern_p{periode:%Y}_v1.parquet"
+
+    adresser = gpd.read_parquet(
+        filsti_adresser.as_uri(),
         columns=[
             "adresseId",
             "adressenavn",
@@ -295,15 +295,7 @@ def last_osm(osm_dato: datetime.date):
             "postnummer",
             "kommunenummer",
         ],
-        layer="Vegadresse",
     )
-
-    # with NamedTemporaryFile("w+b", suffix=".osm.pbf", delete_on_close=False) as tempfile:
-    #     with httpx.Client() as client:
-    #         response = client.get("https://download.geofabrik.de/europe/norway-latest.osm.pbf")
-    #         tempfile.write(response.content)
-    #
-    #    tempfile.close()
 
     postnummerområder = gpd.read_parquet(
         "gs://ssb-bef-regional-data-delt-geodata-prod/regioner_data/klargjorte-data/postnummerområde_p2026-01_v1.parquet",

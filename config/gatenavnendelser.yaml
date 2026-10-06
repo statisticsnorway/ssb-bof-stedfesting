@@ -1,4 +1,9 @@
 gatenavnendelser:
+# Vei, veg og gate i ubestemt form er egentlig gramatisk feil
+# (Det er enten Akersveien eller Akers vei, Akersvei er en særskrivingsfeil)
+# de er med her for å korrigere særskrivingsfeil i BOF, men forrekommer ikke som gatenavn.
+  - vei
+  - veg
   - veien
   - vegen
   - gata

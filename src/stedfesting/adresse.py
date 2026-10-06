@@ -1,4 +1,3 @@
-from tantivy.tantivy import Query
 import pyarrow
 import tantivy
 from functools import partial
@@ -22,7 +21,7 @@ adressemønster = re.compile(
     flags=re.IGNORECASE,
 )
 adressespennmønster = re.compile(
-    r"\b(?P<gatenavn>[\w\/\\\s.\-‐-—’'`´]+)\s+(?P<fra_husnummer>\d+)[\/\\\-‐-—](?P<til_husnummer>\d+)",
+    r"\b(?P<gatenavn>[\w\/\\\s.\-‐-—’'`´]+)\s+(?P<fra_husnummer>\d+)\s*[\/\\\-‐-—]\s*(?P<til_husnummer>\d+)\b",
     flags=re.IGNORECASE,
 )
 postboksmønster = re.compile(
@@ -30,6 +29,22 @@ postboksmønster = re.compile(
 )
 aksjeselskap = re.compile(r"\ba[\/\\.]?s$", flags=re.IGNORECASE)
 gård = re.compile(r"\bgård$", flags=re.IGNORECASE)
+
+
+def bygg_gatenavnspørring(gatenavn, skjema) -> list[tuple[Occur, Query]]:
+    gatetokens = pretokenize(gatenavn)
+    return [
+        (
+            Occur.Must,
+            (
+                Query.fuzzy_term_query(skjema, "gatenavn", token, distance=2)
+                # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
+                if not any(tegn.isdigit() for tegn in token)
+                else Query.term_query(skjema, "gatenavn", token)
+            ),
+        )
+        for token in gatetokens
+    ]
 
 
 @dataclass(slots=True)
@@ -53,39 +68,40 @@ class GateAdresse:
     kommunenummer: int
 
     def få_spørring(self, schema: Schema):
-        gatetokens = pretokenize(self.gatenavn)
-        gatenavnspørringer: list[tuple[Occur, Query]] = [
-            (
-                Occur.Must,
-                (
-                    Query.fuzzy_term_query(schema, "gatenavn", token, distance=2)
-                    # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
-                    if not any(tegn.isdigit() for tegn in token)
-                    else Query.term_query(schema, "gatenavn", token)
-                ),
+        gatenavnspørringer = bygg_gatenavnspørring(self.gatenavn, schema)
+        husnummer_spørring: Query = (
+            Query.term_query(
+                schema,
+                "husbokstav",
+                self.husbokstav.lower().strip(),
+                index_option="basic",
             )
-            for token in gatetokens
-        ]
-        adressespøringer: list[tuple[Occur, Query]] = [
-            (Occur.Must, Query.boolean_query(gatenavnspørringer)),
-            (Occur.Must, Query.term_query(schema, "husnummer", self.husnummer)),
-            (Occur.Must, Query.term_query(schema, "postnummer", self.postnummer)),
-        ]
-        if not pd.isna(self.husbokstav):
-            adressespøringer.append(
-                (
-                    Occur.Must,
-                    Query.term_query(
-                        schema, "husbokstav", self.husbokstav.lower().strip()
-                    ),
-                )
+            if not pd.isna(self.husbokstav)
+            else Query.boolean_query(
+                [(Occur.MustNot, Query.exists_query("husbokstav"))]
             )
-        else:
-            adressespøringer.append(
-                (Occur.MustNot, Query.term_query(schema, "husbokstav", "b"))
+        )
+        kommunenummer_spørring = (
+            Query.term_query(schema, "kommunenummer", self.kommunenummer)
+            # De regionale spesialkodene brukes ulikt i matrikkelen og bedrifts- og foretaksregisteret
+            # F.eks brukes Spitsbergen 2111 i BOF (etter SSBs standard) og Svalbard 2100 i Matrikkelen (Etter Kartverkets standard)
+            #
+            # https://register.geonorge.no/sosi-kodelister/inndelinger/inndelingsbase/kommunenummer/2100
+            if not (2100 <= self.kommunenummer < 3000)
+            else Query.range_query(
+                schema, "kommunenummer", tantivy.FieldType.Integer, 2100, 2999
             )
+        )
 
-        return Query.boolean_query(adressespøringer)
+        return Query.boolean_query(
+            subqueries=[
+                (Occur.Must, Query.boolean_query(gatenavnspørringer)),
+                (Occur.Must, Query.term_query(schema, "husnummer", self.husnummer)),
+                (Occur.Should, husnummer_spørring),
+                (Occur.Must, Query.term_query(schema, "postnummer", self.postnummer)),
+                (Occur.Must, kommunenummer_spørring),
+            ]
+        )
 
     def få_dokument(self, adresseid) -> Document:
         doc = Document()
@@ -145,11 +161,17 @@ class GateAdresseSpenn:
         gatetokens = pretokenize(self.gatenavn)
         gatenavnspørringer: list[tuple[Occur, Query]] = [
             (
-                Occur.Should,
-                Query.fuzzy_term_query(schema, "gatenavn", token, distance=2),
+                Occur.Must,
+                (
+                    Query.fuzzy_term_query(schema, "gatenavn", token, distance=2)
+                    # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
+                    if not any(tegn.isdigit() for tegn in token)
+                    else Query.term_query(schema, "gatenavn", token)
+                ),
             )
             for token in gatetokens
         ]
+
         adressesprøringer: list[tuple[Occur, Query]] = [
             (Occur.Must, Query.boolean_query(gatenavnspørringer)),
             (
@@ -163,6 +185,7 @@ class GateAdresseSpenn:
                 ),
             ),
             (Occur.Must, Query.term_query(schema, "postnummer", self.postnummer)),
+            (Occur.Must, Query.term_query(schema, "kommunenummer", self.kommunenummer)),
         ]
 
         return Query.boolean_query(adressesprøringer)
@@ -225,7 +248,9 @@ def forretningadresse_fra_situtakk(situtakk: pd.DataFrame):
         )  #  type: ignore[reportCallIssue]
     )
 
-    return pd.concat((enkle_adresser, spenn_adresser), axis=0).sort_index()
+    return enkle_adresser.combine(
+        spenn_adresser, lambda a1, a2: a1 if pd.isna(a2) else a2
+    )
 
 
 def _sorter_adresser(adresser: list[GateAdresse]):
