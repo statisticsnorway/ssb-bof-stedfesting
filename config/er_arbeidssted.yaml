@@ -2,6 +2,8 @@ er_arbeidssted:
   - key: office
     values: [
       "advertising_agency",
+      "association",
+      "charity",
       "company",
       "government",
       "diplomatic",
@@ -9,7 +11,9 @@ er_arbeidssted:
       "it",
       "newspaper",
       "lawyer",
+      "political_party",
       "publisher",
+      "union",
       "taxi",
       "moving_company",
       "courier",

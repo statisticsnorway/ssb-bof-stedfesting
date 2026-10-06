@@ -52,7 +52,7 @@ def arbeidssted_hook(settings):
         missing = values_in_nace - values
         for missing_value in sorted(missing):
             modified = True
-            logging.warning(
+            logging.info(
                 f'Openstreetmap tagen "{key}"="{missing_value}" finnes i innstilingslisten "osm2nacekode", men mangler i listen "er_arbeidssted"'
             )
         merged.append({"key": key, "values": list(values | values_in_nace)})
