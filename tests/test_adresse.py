@@ -1,9 +1,10 @@
+import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
 import pandas as pd
-from tantivy import Index
+from tantivy import Index, Query
 from stedfesting.analyzere import bygg_raw_analyser, enkel_analyser
 from stedfesting.innlasting_gatadresse import bygg_skjema, pretokenize
 from stedfesting.adresse import (
@@ -13,36 +14,40 @@ from stedfesting.adresse import (
 )
 from stedfesting.adresse import GateAdresseSpenn
 
+logger = logging.getLogger(__name__)
+
 
 @pytest.fixture()
 def adresse_index():
-    with TemporaryDirectory() as tempdir:
 
-        index = Index(bygg_skjema(), Path(tempdir).expanduser().__fspath__(), reuse=False)
+    index = Index(bygg_skjema(), reuse=False)
 
-        små_bokstaver_analyser = bygg_raw_analyser()
-        index.register_tokenizer("gatenavn", enkel_analyser)
-        index.register_tokenizer("små", enkel_analyser)
-        index.register_fast_field_tokenizer("gatenavn", små_bokstaver_analyser)
-        index.register_fast_field_tokenizer("små", små_bokstaver_analyser)
+    små_bokstaver_analyser = bygg_raw_analyser()
+    index.register_tokenizer("gatenavn", enkel_analyser)
+    index.register_tokenizer("små", enkel_analyser)
+    index.register_fast_field_tokenizer("gatenavn", små_bokstaver_analyser)
+    index.register_fast_field_tokenizer("små", små_bokstaver_analyser)
 
-        with index.writer() as writer:
+    with index.writer() as writer:
 
-            adresser = [
-                GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
-                GateAdresse("Akersveien", 26, "B", 177, "Oslo", 301),
-                GateAdresse("Jernbaneplassen", 12, None, 2211, "Kongsvinger", 3401),
-                GateAdresse("Ottervegen", 23, None, 2211, "Kongsvinger", 3401),
-                GateAdresse("Kronprinsesse Märthas plass", 1, None, 160, "Oslo", 301),
-            ]
+        adresser = [
+            GateAdresse("Akersveien", 26, None, 177, "Oslo", 301),
+            GateAdresse("Akersveien", 28, "B", 177, "Oslo", 301),
+            GateAdresse("Jernbaneplassen", 12, None, 2211, "Kongsvinger", 3401),
+            GateAdresse("Ottervegen", 23, None, 2211, "Kongsvinger", 3401),
+            GateAdresse("Kronprinsesse Märthas plass", 1, None, 160, "Oslo", 301),
+            GateAdresse("Akersveien", 27, None, 177, "Oslo", 301),
+            GateAdresse("Bakerveien", 28, None, 177, "Oslo", 301),
+            GateAdresse("Akersveien", 28, None, 177, "Oslo", 301),
+        ]
 
-            for i, adresse in enumerate(adresser, start=1):
-                doc = adresse.få_dokument(i)
-                writer.add_document(doc)
+        for i, adresse in enumerate(adresser, start=1):
+            doc = adresse.få_dokument(i)
+            writer.add_document(doc)
 
-        index.reload()
+    index.reload()
 
-        yield index
+    return index
 
 
 testdata = [
@@ -57,7 +62,6 @@ testdata = [
     ("St Olavs pl", ("st", "sankt", "olavs", "pl", "plass")),
 ]
 
-
 @pytest.mark.parametrize("gatenavn,forventet", testdata)
 def test_pretokenize(gatenavn, forventet):
     result = tuple(pretokenize(gatenavn))
@@ -66,27 +70,46 @@ def test_pretokenize(gatenavn, forventet):
 
 
 testdata = [
-    (GateAdresse("Akersveien", 26, None, 177, "Oslo", 301), 1),
+    # Presis match
+    (GateAdresse("Akersveien", 26, None, 177, "Oslo", 301), 1), 
     (GateAdresse("Akersvn.", 26, None, 177, "Oslo", 301), 1),
+    # Skrivefeil, Akers og Aker bør matche, enten innefor en levenshtein distanse på 2 eller med stemming.
     (GateAdresse("Akerveien", 26, None, 177, "Oslo", 301), 1),
     (GateAdresse("Akervegen", 26, None, 177, "Oslo", 301), 1),
-    (GateAdresse("Akersveien", 26, "B", 177, "Oslo", 301), 2),
+    # Skal ikke matche Akersveien 28, uten "B"
+    (GateAdresse("Akersveien", 28, "B", 177, "Oslo", 301), 2), 
     (GateAdresse("Kr.pr.Marthas pl", 1, None, 160, "Oslo", 301), 5),
+    # Skal ikke matche Bakerveien (Baker og Aker er innefor en levenshtein distanse på 2)
+    (GateAdresse("Akersveien", 27, None, 177, "Oslo", 301), 6),
 ]
 
-
-@pytest.mark.parametrize("adresse,forventet", testdata)
-def test_velykket_søk(adresse_index: Index, adresse: GateAdresse | GateAdresseSpenn, forventet):
+# Ved feil kan disse testene passere ikke-deterministisk (dvs. gi en falsk posetiv).
+# Derfor kjøres de flere ganger.
+@pytest.mark.repeat(6)
+@pytest.mark.parametrize(("adresse", "forventet"), testdata)
+def test_velykket_søk(
+    adresse_index: Index, adresse: GateAdresse | GateAdresseSpenn, forventet
+):
 
     spørring = adresse.få_spørring(adresse_index.schema)
+    logger.info(spørring)
 
     searcher = adresse_index.searcher()
-    resultat = searcher.search(spørring, count=False)
+    resultat = searcher.search(spørring, count=False, limit=1)
 
     assert resultat.hits
 
-    _, address = resultat.hits[0]
-    assert searcher.fast_field_values("adresseid", [address])[0] == forventet
+    _, docadress = resultat.hits[0]
+
+
+    forventet_dok = Query.term_query(adresse_index.schema, "adresseid", forventet)
+    forventet_res = searcher.search(forventet_dok, count=False, limit=1)
+    _, forventet_docadress = forventet_res.hits[0]
+
+    logger.info(spørring.explain(searcher, docadress).to_json())
+    logger.info(spørring.explain(searcher, forventet_docadress).to_json())
+
+    assert searcher.fast_field_values("adresseid", [docadress])[0] == forventet
 
 
 def test_søk(adresse_index: Index):
@@ -101,7 +124,7 @@ def test_søk(adresse_index: Index):
     )
 
     adr_id, _ = søk_adresser(adresse_index, adresser)
-    adr_id.item() == 1
+    assert adr_id.item() == 1
 
 
 def test_ta_ut_adresse():
