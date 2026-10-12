@@ -36,7 +36,7 @@ def bygg_skjema():
             index_option="basic",
         )
         .add_integer_field("kommunenummer", stored=True, indexed=True, fast=True)
-        .add_integer_field("adresseid", fast=True)
+        .add_integer_field("adresseid", fast=True, indexed=True)
         .build()
     )
 

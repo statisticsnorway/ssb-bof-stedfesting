@@ -31,20 +31,48 @@ aksjeselskap = re.compile(r"\ba[\/\\.]?s$", flags=re.IGNORECASE)
 gård = re.compile(r"\bgård$", flags=re.IGNORECASE)
 
 
-def bygg_gatenavnspørring(gatenavn, skjema) -> list[tuple[Occur, Query]]:
-    gatetokens = pretokenize(gatenavn)
-    return [
-        (
-            Occur.Must,
-            (
-                Query.fuzzy_term_query(skjema, "gatenavn", token, distance=2)
-                # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
-                if not any(tegn.isdigit() for tegn in token)
-                else Query.term_query(skjema, "gatenavn", token)
-            ),
-        )
-        for token in gatetokens
+def bygg_fuzzy_term(term, skjema, field, max_distance=2) -> Query:
+    """
+    Tantivy vekter ikke fuzzy_term_query etter hvor likt ordet den matcher med er,
+    slik som ventet.
+    https://github.com/quickwit-oss/tantivy/issues/563
+    Derfor lager vi en vektet spørring, maunelt, der en eksakt treff får vekta 1 (Levenshtein distanse på 0), 
+    treff med en Levenshtein distanse på én får vekta 1/2, 
+    og treff med en Levenshtein distanse på to får vekta 1/3.
+    Det brukes en fuzzy_term_query med en en avstand på 0, fordi en term_query vektes med en bm25 vekt som kan være under 1,
+    mens fuzzy_term_query altid får vekta 1.
+    """
+    # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
+    if any(tegn.isdigit() for tegn in term):
+        return Query.term_query(skjema, field, term)
+
+    fuzzy_spørringer = (
+        Query.fuzzy_term_query(skjema, field, term, distance=d)
+        for d in range(max_distance + 1)
+    )
+
+    boost_spørringer = [
+        Query.boost_query(s, boost=(1 / (d + 1)))
+        for d, s in enumerate(fuzzy_spørringer, start=0)
     ]
+
+    return Query.disjunction_max_query(boost_spørringer)
+
+
+def bygg_gatenavnspørring(gatenavn, skjema) -> Query:
+    gatetokens = pretokenize(gatenavn)
+    return Query.boolean_query(
+        subqueries=[
+            (Occur.Must, bygg_fuzzy_term(token, skjema, "gatenavn"))
+            for token in gatetokens
+        ]
+    )
+
+
+def prioriterte_spørringer(*spørringer: Query) -> Query:
+    r_spørringer = reversed(spørringer)
+    bust = [Query.boost_query(s, 0.5 * (2**i)) for i, s in enumerate(r_spørringer)]
+    return Query.disjunction_max_query(bust)
 
 
 @dataclass(slots=True)
@@ -68,19 +96,26 @@ class GateAdresse:
     kommunenummer: int
 
     def få_spørring(self, schema: Schema):
-        gatenavnspørringer = bygg_gatenavnspørring(self.gatenavn, schema)
-        husnummer_spørring: Query = (
-            Query.term_query(
-                schema,
-                "husbokstav",
-                self.husbokstav.lower().strip(),
-                index_option="basic",
+        gatenavnspørring = bygg_gatenavnspørring(self.gatenavn, schema)
+        husnummer_spørring = Query.term_query(
+            schema,
+            field_name="husnummer",
+            field_value=self.husnummer,
+        )
+        husbokstav_occur, husbokstav_spørring = (
+            (
+                Occur.Must,
+                Query.term_query(
+                    schema,
+                    field_name="husbokstav",
+                    field_value=self.husbokstav.lower().strip(),
+                    index_option="basic",
+                ),
             )
             if not pd.isna(self.husbokstav)
-            else Query.boolean_query(
-                [(Occur.MustNot, Query.exists_query("husbokstav"))]
-            )
+            else (Occur.MustNot, Query.exists_query("husbokstav"))
         )
+        postnummer_spørring = Query.term_query(schema, "postnummer", self.postnummer)
         kommunenummer_spørring = (
             Query.term_query(schema, "kommunenummer", self.kommunenummer)
             # De regionale spesialkodene brukes ulikt i matrikkelen og bedrifts- og foretaksregisteret
@@ -93,13 +128,42 @@ class GateAdresse:
             )
         )
 
+        # Tilsvarer koblingskode A1 + A2 i gammelt opplegg
+        eksakt_spørring = Query.boolean_query(
+            subqueries=[
+                (Occur.Must, husnummer_spørring),
+                (husbokstav_occur, husbokstav_spørring),
+                (Occur.Must, postnummer_spørring),
+                (Occur.Must, kommunenummer_spørring),
+            ]
+        )
+
+        # Tilsvarer A4 i gammelt opplegg
+        ikke_husbokstav_spørring = Query.boolean_query(
+            subqueries=[
+                (Occur.Must, husnummer_spørring),
+                (Occur.Must, postnummer_spørring),
+                (Occur.Must, kommunenummer_spørring),
+            ]
+        )
+
+        # Tilsvarer A3 i gammelt opplegg
+        ikke_postnummer_spørring = Query.boolean_query(
+            subqueries=[
+                (Occur.Must, husnummer_spørring),
+                (husbokstav_occur, husbokstav_spørring),
+                (Occur.Must, kommunenummer_spørring),
+            ]
+        )
+
+        prioritert = prioriterte_spørringer(
+            eksakt_spørring, ikke_husbokstav_spørring, ikke_postnummer_spørring
+        )
+
         return Query.boolean_query(
             subqueries=[
-                (Occur.Must, Query.boolean_query(gatenavnspørringer)),
-                (Occur.Must, Query.term_query(schema, "husnummer", self.husnummer)),
-                (Occur.Should, husnummer_spørring),
-                (Occur.Must, Query.term_query(schema, "postnummer", self.postnummer)),
-                (Occur.Must, kommunenummer_spørring),
+                (Occur.Must, gatenavnspørring),
+                (Occur.Must, prioritert),
             ]
         )
 
@@ -275,7 +339,7 @@ def _søk_gateaddresse(adresser: list[GateAdresse], skjema: Schema, søker: Sear
 
     for gateadresse in _sorter_adresser(adresser):
         spørring = gateadresse.få_spørring(skjema)
-        resultat = søker.search(spørring, count=False)
+        resultat = søker.search(spørring, count=False, limit=1)
 
         if resultat.hits:
             return resultat.hits[0]
@@ -296,9 +360,9 @@ def søk_adresser(søke_indeks: Index, adresser: pd.Series):
     dokument_id = pd.Series(result, index=adresser_gruppert.index)
     not_na = dokument_id[dokument_id.notna()]
     adresse_id = søker.fast_field_values("adresseid", not_na.values)
-    adresse_id_serie = pd.Series(adresse_id, index=not_na.index, name="adresseid").reindex(
-        dokument_id.index
-    )
+    adresse_id_serie = pd.Series(
+        adresse_id, index=not_na.index, name="adresseid"
+    ).reindex(dokument_id.index)
 
     score_serie = pd.Series(score, index=adresser_gruppert.index, name="score")
 
