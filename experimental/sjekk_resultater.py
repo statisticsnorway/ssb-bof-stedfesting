@@ -55,7 +55,7 @@ LEFT JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is not null and (kobling like 'W%' or kobling = 'XX')
@@ -78,7 +78,7 @@ JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is not null
@@ -110,7 +110,7 @@ JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is null and stedfestet.kobling = 'A1'
@@ -132,7 +132,7 @@ JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is null
