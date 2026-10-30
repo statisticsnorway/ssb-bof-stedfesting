@@ -1,8 +1,8 @@
 forkortelser:
   "v": ["veg", "vei", "vest", "vestre"]
   "vn": ["vegen", "veien"]
-  "g": ["gate"]
-  "gt": ["gate"]
+  "g": ["gate", "gata"]
+  "gt": ["gate", "gata"]
   "e": ["europavei"]
   "fv": ["fylkesvei"]
   "rv": ["riksvei"]

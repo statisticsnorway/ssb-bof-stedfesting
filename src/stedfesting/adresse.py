@@ -1,3 +1,5 @@
+import itertools
+
 import pyarrow
 import tantivy
 from functools import partial
@@ -9,7 +11,8 @@ from dataclasses import dataclass
 import re
 from tantivy import Document, Occur, Query, Index, Schema, Searcher
 
-from stedfesting.innlasting_gatadresse import pretokenize
+from stedfesting.analyzere import enkel_analyser
+from stedfesting.innlasting_gatadresse import pre_tokenize, token_suffix_spliter
 
 # Slår ut på 'v ', kan stå for vestre, isedenfor ved v/skal være trygt
 motager = re.compile(r"^(?:c[\/\\.]?o|℅|ved|att)\b|^v[\/\\.]", flags=re.IGNORECASE)
@@ -31,11 +34,27 @@ aksjeselskap = re.compile(r"\ba[\/\\.]?s$", flags=re.IGNORECASE)
 gård = re.compile(r"\bgård$", flags=re.IGNORECASE)
 
 
+def tokenize_søk(gatenavn) -> list[tantivy.Token]:
+    """Egen tokenizering for søk, siden det ikke er nødvendig å multiplexe tokens to ganger.
+    
+    (og vi gjør det allerede i indeksen.)
+    Se https://github.com/quickwit-oss/tantivy/issues/1074#issuecomment-856385431
+    """
+
+    tokenized = enkel_analyser.pre_tokenize(gatenavn)
+    token_filters = token_suffix_spliter,
+    tokens = tokenized.tokens
+    for token_filter in token_filters:
+        tokens = list(itertools.chain.from_iterable(map(token_filter, tokens)))
+    return tokens
+
+
 def bygg_fuzzy_term(term, skjema, field, max_distance=2) -> Query:
     """
     Tantivy vekter ikke fuzzy_term_query etter hvor likt ordet den matcher med er,
     slik som ventet.
-    https://github.com/quickwit-oss/tantivy/issues/563
+
+    Se https://github.com/quickwit-oss/tantivy/issues/563
     Derfor lager vi en vektet spørring, maunelt, der en eksakt treff får vekta 1 (Levenshtein distanse på 0), 
     treff med en Levenshtein distanse på én får vekta 1/2, 
     og treff med en Levenshtein distanse på to får vekta 1/3.
@@ -60,10 +79,10 @@ def bygg_fuzzy_term(term, skjema, field, max_distance=2) -> Query:
 
 
 def bygg_gatenavnspørring(gatenavn, skjema) -> Query:
-    gatetokens = pretokenize(gatenavn)
+    gatetokens = tokenize_søk(gatenavn)
     return Query.boolean_query(
         subqueries=[
-            (Occur.Must, bygg_fuzzy_term(token, skjema, "gatenavn"))
+            (Occur.Must, bygg_fuzzy_term(token.text, skjema, "gatenavn"))
             for token in gatetokens
         ]
     )
@@ -169,8 +188,8 @@ class GateAdresse:
 
     def få_dokument(self, adresseid) -> Document:
         doc = Document()
-        gatenavn = " ".join(pretokenize(self.gatenavn))
-        doc.add_text("gatenavn", gatenavn)
+        gatenavn = pre_tokenize(self.gatenavn)
+        doc.add_pre_tokenized_text("gatenavn", gatenavn)
         doc.add_integer("husnummer", self.husnummer)
         if not pd.isna(self.husbokstav):
             doc.add_text("husbokstav", self.husbokstav)
@@ -222,22 +241,10 @@ class GateAdresseSpenn:
             )
 
     def få_spørring(self: Self, schema: Schema) -> Query:
-        gatetokens = pretokenize(self.gatenavn)
-        gatenavnspørringer: list[tuple[Occur, Query]] = [
-            (
-                Occur.Must,
-                (
-                    Query.fuzzy_term_query(schema, "gatenavn", token, distance=2)
-                    # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
-                    if not any(tegn.isdigit() for tegn in token)
-                    else Query.term_query(schema, "gatenavn", token)
-                ),
-            )
-            for token in gatetokens
-        ]
+        gatenavnspørring = bygg_gatenavnspørring(self.gatenavn, schema)
 
         adressesprøringer: list[tuple[Occur, Query]] = [
-            (Occur.Must, Query.boolean_query(gatenavnspørringer)),
+            (Occur.Must, gatenavnspørring),
             (
                 Occur.Must,
                 Query.range_query(

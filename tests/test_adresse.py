@@ -6,7 +6,7 @@ import pytest
 import pandas as pd
 from tantivy import Index, Query
 from stedfesting.analyzere import bygg_raw_analyser, enkel_analyser
-from stedfesting.innlasting_gatadresse import bygg_skjema, pretokenize
+from stedfesting.innlasting_gatadresse import bygg_skjema, pre_tokenize
 from stedfesting.adresse import (
     GateAdresse,
     forretningadresse_fra_situtakk,
@@ -51,11 +51,11 @@ def adresse_index():
 
 
 testdata = [
-    ("Øvregate", ("øvre", "gate")),
-    ("Øvre gata", ("øvre", "gata")),
+    ("Øvregate", ("øvre", "gate", "g", "gt")),
+    ("Øvre gata", ("øvre", "gata", "g", "gt")),
     ("Sølyalleen ", ("søly", "alleen")),
-    ("Maridalsveien", ("maridals", "veien")),
-    ("Akersveien", ("akers", "veien")),
+    ("Maridalsveien", ("maridals", "veien", "vn")),
+    ("Akersveien", ("akers", "veien", "vn")),
     ("Akersv.", ("akersv",)),
     ("Pilestredet ", ("pile", "stredet")),
     ("Parkpassasjen", ("park", "passasjen")),
@@ -64,7 +64,7 @@ testdata = [
 
 @pytest.mark.parametrize("gatenavn,forventet", testdata)
 def test_pretokenize(gatenavn, forventet):
-    result = tuple(pretokenize(gatenavn))
+    result = tuple(t.text for t in pre_tokenize(gatenavn).tokens)
 
     assert result == forventet
 
