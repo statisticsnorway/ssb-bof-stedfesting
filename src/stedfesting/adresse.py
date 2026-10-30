@@ -62,7 +62,7 @@ def bygg_fuzzy_term(term, skjema, field, max_distance=2) -> Query:
     mens fuzzy_term_query altid får vekta 1.
     """
     # Bruker ikke fuzzy søk på nummere i gatenavn, slik at Gate 3 i Målselv ikke gir treff på Gate 1
-    if any(tegn.isdigit() for tegn in term):
+    if (len(term) > 3) or any(tegn.isdigit() for tegn in term):
         return Query.term_query(skjema, field, term)
 
     fuzzy_spørringer = (

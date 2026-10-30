@@ -88,7 +88,7 @@ søkeindeks_adresse.searcher().num_docs
 enkle_adresser = forretningadresse_fra_situtakk(situtakk)
 
 # %% [markdown]
-# Tar 45 minutter.
+# Tar ca. 80 minutter.
 # TODO lage batch API for tantivy for å få opp farta.
 
 # %%
@@ -96,21 +96,20 @@ resultat, score = søk_adresser(søkeindeks_adresse, enkle_adresser)
 
 # %%
 vellyket = (
-    situtakk.set_index("orgnrbed")
     .join([resultat, score], how="inner")
-    .dropna(subset=["adresse_id", "score"], axis="index")
+    .dropna(subset=["adresseid", "score"], axis="index")
     .join(
         veiadresser[[
             "adressenavn",
             "nummer",
             "bokstav",
         ]],
-        on="adresse_id",
+        on="adresseid",
     )
 )
 
 # %%
-vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026_v4.parquet")
+vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet")
 
 # %%
 def forklar(adresse_id, orgnummer: str, adresser: pd.Series):

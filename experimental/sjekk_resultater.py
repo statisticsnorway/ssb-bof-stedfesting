@@ -4,30 +4,30 @@ from itables.widget import ITable
 
 # %% [markdown]
 # # Koblingskoder
-# A1 Koblet til bokstavtro gatenavn, husnummer, husbokstav, postnummer og kommunenummer
-# A2 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer
-# A3 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* postnummer
-# A4 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer men *ikke* husbokstav
-# A5 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* husbokstav eller postnummer
-# L1 er koblet til landbruksregisteret
-# M1 er en koblet til en egen liste fra Brønnynsudsregisteret (gjelder 2 stk per 1. januar 2026)
-# N1 er koblet til byggningstypen, hvis det f.eks kun finnes en skole eller et sykehjem på postnummeret
-# R1 og R2 er koblet til eieren av enkeltpersonforetakets adresse. Dette gjøre kun for vise næringsgrupper. 
+# * A1 Koblet til bokstavtro gatenavn, husnummer, husbokstav, postnummer og kommunenummer
+# * A2 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer
+# * A3 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* postnummer
+# * A4 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer men *ikke* husbokstav
+# * A5 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* husbokstav eller postnummer
+# * L1 er koblet til landbruksregisteret
+# * M1 er en koblet til en egen liste fra Brønnynsudsregisteret (gjelder 2 stk per 1. januar 2026)
+# * N1 er koblet til byggningstypen, hvis det f.eks kun finnes en skole eller et sykehjem på postnummeret
+# * R1 og R2 er koblet til eieren av enkeltpersonforetakets adresse. Dette gjøre kun for vise næringsgrupper. 
 # (Hvilket NACE koder?, og gjøres dette selv man har en annen kobling?)
-# V1 er koblet til en manuellt laget liste som ikke vedlikeholdes lengre (gjelder 144 bedrifter per 1. januar 2026)
-# V2 er utgått. Dette var annen manuell laget liste over butikker inne på Oslo lufthavn, Gardermoen.
-# Bedrifter med W* som koblingskode er ikke ordentlig stedfestet, men fått en tildelt en grunnkrets
-# W1 tildeler en grunnkrets fra historiske adresser fra adresserregisteret, som mangler et koordinat (gjelder 2 bedrifter per 1. januar 2026)
-# W2 tildeler en grunnkrets fra tilnærmet gatenavn, når det gatenavnet kun eksiterer i én grunnkrets i en gitt kommune, og kommunenummeret
-# W3 tildeler en grunnkrets fra et stedsnavn (fra hvor !?), postnummer og kommunernummer
-# W4 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene fra steg L1 har, med samme postnummer og kommunenummer 
+# * V1 er koblet til en manuellt laget liste som ikke vedlikeholdes lengre (gjelder 144 bedrifter per 1. januar 2026)
+# * V2 er utgått. Dette var annen manuell laget liste over butikker inne på Oslo lufthavn, Gardermoen.
+# * Bedrifter med W* som koblingskode er ikke ordentlig stedfestet, men fått en tildelt en grunnkrets
+# * W1 tildeler en grunnkrets fra historiske adresser fra adresserregisteret, som mangler et koordinat (gjelder 2 bedrifter per 1. januar 2026)
+# * W2 tildeler en grunnkrets fra tilnærmet gatenavn, når det gatenavnet kun eksiterer i én grunnkrets i en gitt kommune, og kommunenummeret
+# * W3 tildeler en grunnkrets fra et stedsnavn (fra hvor !?), postnummer og kommunernummer
+# * W4 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene fra steg L1 har, med samme postnummer og kommunenummer 
 # (Ekslusivt steg L1, eller opptil steg L1?)
-# W5 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene kommunenummer med samme kommunenummer
+# * W5 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene kommunenummer med samme kommunenummer
 # (Fremdels kun steg L1 eller anderles nå?)
-# XX er ikke stedfestet overhode.
+# * XX er ikke stedfestet overhode.
 
 
-# %% [markdown]
+ # %% [markdown]
 # Bedrifter ny metode klarer å stedfeste, 
 # og gammel metode ikke klarer å stedfeste (Starter på 'W' eller er 'XX)
 
@@ -55,7 +55,7 @@ LEFT JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is not null and (kobling like 'W%' or kobling = 'XX')
@@ -78,7 +78,7 @@ JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is not null
@@ -87,13 +87,12 @@ group by kobling
 ).df())
 
 # %% [markdown]
-# Opptellig av bedrifter der gammel metode gir perfekt match, men ny metode feiler.
+# Visning av bedrifter der gammel metode gir perfekt match, men ny metode feiler.
 
 # %%
 ITable(duckdb.sql(query="""
 SELECT     situttak.orgnrbed, 
     situttak.navn, 
-    situttak.sn2025_1, 
     situttak.forg_for, 
     situttak.f_adr1, 
     situttak.f_adr2, 
@@ -101,19 +100,26 @@ SELECT     situttak.orgnrbed,
     stedfestet.gatenavn,
     cast(stedfestet.hus_bruksnr as int) as husnummmer,
     NULLIF(stedfestet.bokstav_alfa, '0000') as bokstav,
-    kobling
+    adresse.gatenavn,
+    cast(adresse.hus_bruksnr as int) as a_husnummer,
+    adresse.bokstav_festenr as a_bokstav 
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
+read_parquet('/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
 JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+read_parquet('/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
+read_parquet('/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet')
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
-WHERE vellykket.orgnrbed is null and stedfestet.kobling = 'A1'
+LEFT JOIN 
+read_parquet('/buckets/shared/pop-mat-gb/adresse-pii/adresse/klargjorte-data/adresse_p2026-01_v1.parquet') 
+    AS adresse
+    ON stedfestet.id = adresse.id OR stedfestet.num_adr = adresse.adr_21[:17]
+WHERE vellykket.orgnrbed is null and stedfestet.kobling = 'A1' and adresse.utgaatt_dato_ssb is null
+ORDER BY stedfestet.orgnrbed
 ;"""
 ).df())
 
@@ -132,7 +138,7 @@ JOIN
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v5.parquet"
+"/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet"
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is null
