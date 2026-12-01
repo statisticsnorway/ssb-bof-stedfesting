@@ -1,3 +1,4 @@
+#%%
 import pandas as pd
 import pyarrow.compute as pc
 from stedfesting.ml_model.npl import prosseser

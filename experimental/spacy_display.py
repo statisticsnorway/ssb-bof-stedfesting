@@ -5,7 +5,7 @@ import pyarrow.compute as pc
 from spacy import displacy
 import stedfesting.ml_model as _
 
-NLP = spacy.load("/buckets/produkt/ml_model/checkpoints/20260727134011/model-best")
+NLP = spacy.load("/buckets/produkt/ml_model/latest-model")
 com = NLP.add_pipe("fyll_manglende")
 #NLP.initialize()
 

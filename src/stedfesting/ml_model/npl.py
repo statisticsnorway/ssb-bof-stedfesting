@@ -6,8 +6,8 @@ from spacy.tokens import Doc
 import pandas as pd
 from multidict import MultiDict
 
-NPL = spacy.load("/buckets/produkt/ml_model/latest-model")
-NPL.add_pipe("ta_med_husbokstav")
+NLP = spacy.load("/buckets/produkt/ml_model/latest-model")
+NLP.add_pipe("fyll_manglende")
 
 
 @dataclass(slots=True)
@@ -74,8 +74,14 @@ def doc_til_adresse(doc: Doc) -> Adresse | AdresseSpenn | None:
         gatenavn = span_map.getone("gatenavn")
     except KeyError:
         return None
-    husnummere = tuple(map(int, span_map.getall("husnummer")))
-    if len(husnummere) == 0:
+    try:
+        husnummere = span_map.getall("husnummer")
+    except KeyError:
+        return None
+    try:
+        husnummere = tuple(map(int, husnummere))
+    except ValueError as e:
+        print(f"Kunne ikke konvertere {e.args[0]}")
         return None
     if len(husnummere) == 1:
         husbokstav = span_map.getone("husbokstav", None)
@@ -87,7 +93,7 @@ def doc_til_adresse(doc: Doc) -> Adresse | AdresseSpenn | None:
 
 
 def prosseser(fritekstadresse: pd.Series):
-    dokumenter = NPL.pipe(fritekstadresse)
+    dokumenter = NLP.pipe(fritekstadresse)
     adresser = list(map(doc_til_adresse, dokumenter))
     return pd.Series(
         adresser,
