@@ -7,7 +7,7 @@ from itables.widget import ITable
 # * A1 Koblet til bokstavtro gatenavn, husnummer, husbokstav, postnummer og kommunenummer
 # * A2 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer
 # * A3 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* postnummer
-# * A4 Koblet til tilnærmet gatenavn, husnummer, husbokstav, postnummer og kommunenummer men *ikke* husbokstav
+# * A4 Koblet til tilnærmet gatenavn, husnummer, postnummer og kommunenummer men *ikke* husbokstav
 # * A5 Koblet til tilnærmet gatenavn, husnummer, husbokstav og kommunenummer men *ikke* husbokstav eller postnummer
 # * L1 er koblet til landbruksregisteret
 # * M1 er en koblet til en egen liste fra Brønnynsudsregisteret (gjelder 2 stk per 1. januar 2026)
@@ -159,7 +159,6 @@ group by kobling
 ;"""
     ).df()
 )
-
 
 # %% [markdown]
 # Sammenligning av ny metode og gammel metode for alle adresser.

@@ -96,7 +96,7 @@ resultat, score = søk_adresser(søkeindeks_adresse, enkle_adresser)
 
 # %%
 vellyket = (
-    .join([resultat, score], how="inner")
+    pd.concat([resultat, score], axis=1)
     .dropna(subset=["adresseid", "score"], axis="index")
     .join(
         veiadresser[[
