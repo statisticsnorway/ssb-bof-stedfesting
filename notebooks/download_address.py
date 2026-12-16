@@ -12,15 +12,6 @@ mappe = settings.gcs.mapper
 periode = settings.periode
 
 # %% [markdown]
-# Vi henter veiadresser rett fra Geonorge, og ikke fra adressefila fra S426.
-# Dette fordi gatenavnene S426 får fra Nordconsult innholder en rekke tegnsettsfeil.
-# "đ" konvertes til "d",
-# "ŧ" konvertes til "t",
-# "č" konvertes til "c"
-# "ž "konvertes til "z".
-# Men ikke alle samiske bokstaver gjøres om, "š" gjøres ikke om til "s" og alle akutt aksenter og tødler beholdes, slik at "á" og "Ï" ikke endres på. "ŋ" blir trolig en ugyldig karakter ett eller annet sted underveis, og kommer ut som "¿".
-
-# %% [markdown]
 # Kartverket lager en historisk adressefil i midten av desember. Denne er nærmest den sitvasjonsfila vi er ute etter (første i første)
 # Fila fra Kartverket innholder kun nåværende adresser, ikke tildigere/historiske.
 

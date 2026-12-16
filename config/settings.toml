@@ -24,8 +24,8 @@ periode = "@date 2026"
 [gcs."bøtter"]
     produkt = "@upath @format gs://ssb-{this.dapla_team}-data-produkt-prod"
     frasky = "@upath @format gs://ssb-{this.dapla_team}-data-frasky-prod"
-
+    situttak = "@upath gs://ssb-vof-data-delt-situttak-prod"
 
 [gcs.mapper]
-    midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp/"
+    midlertidig = "@upath @format {this.gcs.bøtter.produkt}temp"
     frasky = "@upath @format {this.gcs.bøtter.frasky}"

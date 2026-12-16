@@ -1,6 +1,25 @@
 # %%
+from pathlib import Path
+
 import duckdb
 from itables.widget import ITable
+import duckdb_core_ext_httpfs
+
+# %%
+con = duckdb.connect(
+    config={
+        "extension_directories": [
+            duckdb_core_ext_httpfs.get_extensions_dir(),
+            Path("~/.duckdb/extensions").expanduser().__fspath__()
+        ]
+    }
+)
+con.execute(
+    """
+LOAD httpfs; LOAD gcs;
+CREATE SECRET gcp (TYPE gcp, PROVIDER credential_chain);
+"""
+);
 
 # %% [markdown]
 # # Koblingskoder
@@ -12,7 +31,7 @@ from itables.widget import ITable
 # * L1 er koblet til landbruksregisteret
 # * M1 er en koblet til en egen liste fra Brønnynsudsregisteret (gjelder 2 stk per 1. januar 2026)
 # * N1 er koblet til byggningstypen, hvis det f.eks kun finnes en skole eller et sykehjem på postnummeret
-# * R1 og R2 er koblet til eieren av enkeltpersonforetakets adresse. Dette gjøre kun for vise næringsgrupper. 
+# * R1 og R2 er koblet til eieren av enkeltpersonforetakets adresse. Dette gjøre kun for vise næringsgrupper.
 # (Hvilket NACE koder?, og gjøres dette selv man har en annen kobling?)
 # * V1 er koblet til en manuellt laget liste som ikke vedlikeholdes lengre (gjelder 144 bedrifter per 1. januar 2026)
 # * V2 er utgått. Dette var annen manuell laget liste over butikker inne på Oslo lufthavn, Gardermoen.
@@ -20,20 +39,21 @@ from itables.widget import ITable
 # * W1 tildeler en grunnkrets fra historiske adresser fra adresserregisteret, som mangler et koordinat (gjelder 2 bedrifter per 1. januar 2026)
 # * W2 tildeler en grunnkrets fra tilnærmet gatenavn, når det gatenavnet kun eksiterer i én grunnkrets i en gitt kommune, og kommunenummeret
 # * W3 tildeler en grunnkrets fra et stedsnavn (fra hvor !?), postnummer og kommunernummer
-# * W4 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene fra steg L1 har, med samme postnummer og kommunenummer 
+# * W4 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene fra steg L1 har, med samme postnummer og kommunenummer
 # (Ekslusivt steg L1, eller opptil steg L1?)
 # * W5 tildeler en bedrift samme grunnkrets som majoriteten av bedriftene kommunenummer med samme kommunenummer
 # (Fremdels kun steg L1 eller anderles nå?)
 # * XX er ikke stedfestet overhode.
 
+# %%
 
- # %% [markdown]
-# Bedrifter ny metode klarer å stedfeste, 
+# %% [markdown]
+# Bedrifter ny metode klarer å stedfeste,
 # og gammel metode ikke klarer å stedfeste (Starter på 'W' eller er 'XX)
 
 # %%
 ITable(
-    duckdb.sql(
+    con.sql(
         """
 SELECT 
     situttak.orgnrbed, 
@@ -48,14 +68,14 @@ SELECT
     vellykket.nummer,
     kobling
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
+read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
 LEFT JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet"
+read_parquet('gs://ssb-bof-stedfesting-data-produkt-prod/temp/vellyket_stedfesting_p2026_v6.parquet')
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is not null and (kobling like 'W%' or kobling = 'XX')
@@ -68,30 +88,36 @@ WHERE vellykket.orgnrbed is not null and (kobling like 'W%' or kobling = 'XX')
 # Oppteling av koblingskoder for adresser vi klarer å stedfeste.
 
 # %%
-ITable(duckdb.sql(query="""
+ITable(
+    con.sql(
+        query="""
 SELECT kobling, count(*) as antall
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
+read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
 JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet"
+read_parquet('gs://ssb-bof-stedfesting-data-produkt-prod/temp/vellyket_stedfesting_p2026_v6.parquet')
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is not null
 group by kobling
 ;"""
-).df())
+    ).df()
+)
 
 # %% [markdown]
 # Visning av bedrifter der gammel metode gir perfekt match, men ny metode feiler.
 
 # %%
-ITable(duckdb.sql(query="""
-SELECT     situttak.orgnrbed, 
+ITable(
+    con.sql(
+        query="""
+SELECT
+    situttak.orgnrbed, 
     situttak.navn, 
     situttak.forg_for, 
     situttak.f_adr1, 
@@ -104,57 +130,61 @@ SELECT     situttak.orgnrbed,
     cast(adresse.hus_bruksnr as int) as a_husnummer,
     adresse.bokstav_festenr as a_bokstav 
 FROM 
-read_parquet('/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
+read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
 JOIN
-read_parquet('/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
+read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-read_parquet('/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet')
+read_parquet('gs://ssb-bof-stedfesting-data-produkt-prod/temp/vellyket_stedfesting_p2026_v6.parquet')
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN 
-read_parquet('/buckets/shared/pop-mat-gb/adresse-pii/adresse/klargjorte-data/adresse_p2026-01_v1.parquet') 
+read_parquet('gs://ssb-pop-mat-gb-data-delt-adresse-pii-prod/adresse/klargjorte-data/adresse_p2026-01_v1.parquet') 
     AS adresse
     ON stedfestet.id = adresse.id OR stedfestet.num_adr = adresse.adr_21[:17]
 WHERE vellykket.orgnrbed is null and stedfestet.kobling = 'A1' and adresse.utgaatt_dato_ssb is null
 ORDER BY stedfestet.orgnrbed
 ;"""
-).df())
+    ).df()
+)
 
 
 # %% [markdown]
 # Oppteling av koblingskoder for adresser vi ikke klarer å stedfeste.
 
 # %%
-ITable(duckdb.sql(query="""
+ITable(
+    con.sql(
+        query="""
 SELECT kobling, count(*) as antall
 FROM 
-"/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet" 
+read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet') 
     AS situttak
 JOIN
-"/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS stedfestet
     ON situttak.orgnrbed=stedfestet.orgnrbed
 LEFT JOIN
-"/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet"
+read_parquet('gs://ssb-bof-stedfesting-data-produkt-prod/temp/vellyket_stedfesting_p2026_v6.parquet')
     AS vellykket
     ON vellykket.orgnrbed=stedfestet.orgnrbed
 WHERE vellykket.orgnrbed is null
 group by kobling
 ;"""
-).df())
+    ).df()
+)
 
 # %% [markdown]
 # Opptelling alle koblingskoder
 
 # %%
 ITable(
-    duckdb.sql(
+    con.sql(
         query="""
 SELECT kobling, count(*)
-FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+FROM read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
 group by kobling
 ;"""
     ).df()
@@ -182,19 +212,19 @@ SELECT
     kodeliste."nærings_kode" "næringsgruppe n3",
     kodeliste.næringsbeskrivelse as "næringsbeskrivelse n3",
     situttak.forg_for, 
-    tantivy_adressenavn, tantivy_nummer, tantivy_bokstav,
+    adressenavn, nummer, bokstav,
     eksisterende.gatenavn as "eksisterende gatenavn", 
     ltrim(eksisterende.hus_bruksnr, '0') as "eksisterende nummer",
     ltrim(eksisterende.bokstav_alfa, '0') as "eksisterende bokstav",
     situttak.f_postnr, situttak.f_postst, situttak.fkommune, eksisterende.kobling
-    FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+    FROM read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS eksisterende
 LEFT JOIN
-    "/buckets/produkt/temp/velyket_stedfesting.parquet"
+    read_parquet('gs://ssb-bof-stedfesting-data-produkt-prod/temp/vellyket_stedfesting_p2026_v6.parquet')
     AS ny
     ON eksisterende.orgnrbed=ny.orgnrbed
 LEFT JOIN
-    "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
+    read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
     ON eksisterende.orgnrbed=situttak.orgnrbed
 LEFT JOIN 
@@ -203,11 +233,8 @@ LEFT JOIN
 ;
 """
 
-df = duckdb.sql(query).df()
+df = con.sql(query).df()
 ITable(df)
-
-# %%
-df.to_excel("/buckets/frasky/vof_sted_analyse_v3.xlsx")
 
 # %% [markdown]
 # Sammenligning av søk i Openstreemap mot og gammel metode for alle adresser.
@@ -236,14 +263,14 @@ SELECT
     ltrim(eksisterende.hus_bruksnr, '0') as "eksisterende nummer",
     ltrim(eksisterende.bokstav_alfa, '0') as "eksisterende bokstav",
     situttak.f_postnr, situttak.f_postst, situttak.fkommune, eksisterende.kobling
-    FROM "/buckets/shared/vof/stedfesting/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet"
+    FROM read_parquet('gs://ssb-vof-data-delt-stedfesting-prod/klargjorte-data/parquet/stedfesting-situasjonsuttak_p2026-01_v1.parquet')
     AS eksisterende
 LEFT JOIN
-    "/buckets/produkt/temp/vellyket_stedfesting_openstreetmap_p2026.parquet"
+    read_parquet('gs://ssb-bof-stedfesting-data-produkt-prod/temp/vellyket_stedfesting_openstreetmap_p2026.parquet')
     AS ny
     ON eksisterende.orgnrbed=ny.orgnrbed
 LEFT JOIN
-    "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
+    read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
     ON eksisterende.orgnrbed=situttak.orgnrbed
 LEFT JOIN 
@@ -252,11 +279,8 @@ LEFT JOIN
 ;
 """
 
-df = duckdb.sql(query).df()
+df = con.sql(query).df()
 ITable(df)
-
-# %%
-df.to_excel("/buckets/frasky/vof_sted_openstreetmap_analyse_v1.xlsx")
 
 # %% [markdown]
 # Telling av hvor mange bedrifter som mangler informasjon.
@@ -270,11 +294,11 @@ SELECT
     sum("f_postnr" is null and "p_postnr" is null) as "mangler postnummer", 
     sum("fkommune" is null and "pkommune" is null) as "mangler kommunenummer", 
     sum("sn2025_1" is null) as "mangler nace code", 
-    FROM "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
+    FROM read_parquet('gs://ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet')
     AS situttak
 WHERE
     "status" = 'B' AND "org_form" = 'BEDR';
 ;
 """
-df = duckdb.sql(query).df()
+df = con.sql(query).df()
 ITable(df)

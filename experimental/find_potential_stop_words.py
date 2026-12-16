@@ -4,12 +4,17 @@ import re
 from IPython.display import display
 import pandas as pd
 import pyarrow.compute as pc
+from config.config import settings
 from stedfesting.analyzere import bygg_enkel_analyser, bygg_firmanavn_analyser
 
 # %%
-path = "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet"
+path = (
+    settings.gcs.bøtter.situttak
+    / "vof-situasjonsuttak_data/klargjorte-data/parquet"
+    / f"vof-situasjonsuttak_p{settings.periode:%Y-%m}_v1.parquet"
+)
 df = pd.read_parquet(
-    path,
+    path.as_uri(),
     columns=["navn", "karakt"],
     dtype_backend="pyarrow",
     filters=(pc.field("status") == "B")
@@ -30,7 +35,7 @@ display(conter)
 
 # %%
 df = pd.read_parquet(
-    path,
+    path.as_uri(),
     columns=["f_adr1", "f_adr2", "f_adr3"],
     dtype_backend="pyarrow",
     filters=(pc.field("status") == "B")

@@ -1,7 +1,6 @@
 
 # %%
 import datetime
-import subprocess
 
 import httpx
 from config.config import settings
@@ -24,5 +23,3 @@ with httpx.Client() as client:
         / "openstreetmap"
         / f"norway_p{oppdateringsdato_osm:%Y-%m-%d}.osm.pbf"
     ).write_bytes(response.content)
-
-subprocess.run("refresh-buckets")

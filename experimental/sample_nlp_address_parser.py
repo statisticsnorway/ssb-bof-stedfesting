@@ -3,6 +3,7 @@ import spacy
 import pandas as pd
 import pyarrow.compute as pc
 from spacy import displacy
+from config.config import settings
 import stedfesting.ml_model as _
 
 NLP = spacy.load("/buckets/produkt/ml_model/checkpoints/20260727134011/model-best")
@@ -23,8 +24,13 @@ colours = {
 }
 
 # %%
+situttak_path = (
+    settings.gcs.bøtter.situttak
+    / "vof-situasjonsuttak_data/klargjorte-data/parquet"
+    / f"vof-situasjonsuttak_p{settings.periode:%Y-%m}_v1.parquet"
+)
 df = pd.read_parquet(
-    "gs:///ssb-vof-data-delt-situttak-prod/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet",
+    situttak_path.as_uri(),
     columns=["navn", "karakt", "orgnrbed", "f_adr1", "f_adr2", "f_adr3"],
     dtype_backend="pyarrow",
     filters=(pc.field("status") == "B")

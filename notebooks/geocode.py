@@ -26,8 +26,13 @@ mappe = settings.gcs.mapper
 periode = settings.periode
 
 # %%
+situtakk_path = (
+    settings.gcs.bøtter.situttak
+    / "vof-situasjonsuttak_data/klargjorte-data/parquet"
+    / f"vof-situasjonsuttak_p{settings.periode:%Y-%m}_v1.parquet"
+)
 situtakk = pd.read_parquet(
-    "/buckets/shared/vof/situttak/vof-situasjonsuttak_data/klargjorte-data/parquet/vof-situasjonsuttak_p2026-01_v1.parquet",
+    situtakk_path.as_uri(),
     dtype_backend="pyarrow",
     columns=[
         "orgnrbed",
@@ -53,9 +58,7 @@ situtakk = pd.read_parquet(
 )
 
 # %%
-filsti = (
-    mappe.inndata / "adresser" / f"adresser_intern_p{periode:%Y}_v1.parquet"
-)
+filsti = mappe.inndata / "adresser" / f"adresser_intern_p{periode:%Y}_v1.parquet"
 veiadresser = pd.read_parquet(
     filsti.as_uri(),
     columns=[
@@ -99,17 +102,21 @@ vellyket = (
     pd.concat([resultat, score], axis=1)
     .dropna(subset=["adresseid", "score"], axis="index")
     .join(
-        veiadresser[[
-            "adressenavn",
-            "nummer",
-            "bokstav",
-        ]],
+        veiadresser[
+            [
+                "adressenavn",
+                "nummer",
+                "bokstav",
+            ]
+        ],
         on="adresseid",
     )
 )
 
 # %%
-vellyket.to_parquet("/buckets/produkt/temp/vellyket_stedfesting_p2026_v6.parquet")
+result_path = mappe.midlertidig / f"vellyket_stedfesting_p{periode:%Y}_v6.parquet"
+vellyket.to_parquet(result_path.as_uri())
+
 
 # %%
 def forklar(adresse_id, orgnummer: str, adresser: pd.Series):
@@ -121,13 +128,14 @@ def forklar(adresse_id, orgnummer: str, adresser: pd.Series):
         spørring = cast(tantivy.Query, a.få_spørring(skjema))
         eksakt_spørring = tantivy.Query.term_query(skjema, "adresseid", adresse_id)
         _, docadress = søker.search(eksakt_spørring).hits[0]
-        
+
         try:
             forklaring.append(spørring.explain(søker, docadress))
         except ValueError:
             continue
 
     return forklaring
+
 
 f = forklar(133197088, "921617992", enkle_adresser)[0]
 
@@ -166,9 +174,10 @@ vellyket_osm = (
 
 
 # %%
-vellyket_osm.to_parquet(
-    "/buckets/produkt/temp/vellyket_stedfesting_openstreetmap_p2026.parquet"
+result_path = (
+    mappe.midlertidig / f"vellyket_stedfesting_openstreetmap_p{periode:%Y}.parquet"
 )
+vellyket_osm.to_parquet(result_path.as_uri())
 
 # %%
 ITable(

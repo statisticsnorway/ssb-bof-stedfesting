@@ -298,7 +298,7 @@ def last_osm(osm_dato: datetime.date):
     )
 
     postnummerområder = gpd.read_parquet(
-        "gs://ssb-bef-regional-data-delt-geodata-prod/regioner_data/klargjorte-data/postnummerområde_p2026-01_v1.parquet",
+        f"gs://ssb-bef-regional-data-delt-geodata-prod/regioner_data/klargjorte-data/postnummerområde_p{periode:%Y-%m}_v1.parquet",
         to_pandas_kwargs=dict(types_mapper=pd.ArrowDtype),
     )[["flate"]]
     # Fails with columns=["post_nr", "flate"] arguments.
