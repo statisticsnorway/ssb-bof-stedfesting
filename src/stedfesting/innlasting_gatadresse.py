@@ -17,9 +17,6 @@ periode = settings.periode
 
 
 def bygg_skjema():
-    # Bruker altid "signed integer" (i64), istedenfor "unsigned integer" (u64), p.g.a feil i tantivy bindingene.
-    # Kan byttes ut når ny versjon av tantivy-py er publisert.
-    # https://github.com/quickwit-oss/tantivy-py/pull/642
     return (
         tantivy.SchemaBuilder()
         .add_text_field("gatenavn", stored=True, fast=True, tokenizer_name="gatenavn")
@@ -31,15 +28,15 @@ def bygg_skjema():
             tokenizer_name="små",
             index_option="basic",
         )
-        .add_integer_field("postnummer", stored=True, indexed=True, fast=True)
+        .add_unsigned_field("postnummer", stored=True, indexed=True, fast=True)
         .add_text_field(
             "poststed",
             stored=True,
             tokenizer_name="små",
             index_option="basic",
         )
-        .add_integer_field("kommunenummer", stored=True, indexed=True, fast=True)
-        .add_integer_field("adresseid", fast=True, indexed=True)
+        .add_unsigned_field("kommunenummer", stored=True, indexed=True, fast=True)
+        .add_unsigned_field("adresseid", fast=True, indexed=True)
         .build()
     )
 
@@ -182,10 +179,10 @@ def last_adresser():
             doc.add_integer("husnummer", husnummer)
             if husbokstav:
                 doc.add_text("husbokstav", husbokstav)
-            doc.add_integer("postnummer", int(postnummer))
+            doc.add_unsigned("postnummer", int(postnummer))
             doc.add_text("poststed", poststed)
-            doc.add_integer("kommunenummer", int(kommunenummer))
-            doc.add_integer("adresseid", adresseid)
+            doc.add_unsigned("kommunenummer", int(kommunenummer))
+            doc.add_unsigned("adresseid", adresseid)
             writer.add_document(doc)
 
     index.reload()

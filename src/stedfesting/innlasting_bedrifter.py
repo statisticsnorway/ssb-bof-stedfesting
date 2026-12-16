@@ -25,13 +25,15 @@ mappe = settings.gcs.mapper
 periode = settings.periode
 
 def telefonnummer_til_int64(telefonnummer: str) -> int:
+    """Normalize phone numbers with and without a international routing code to a integer"""
 
     parsed = phonenumbers.parse(telefonnummer, "NO")
     tall = cast(int, parsed.national_number)
 
-    # Hindrer overflow (største mulige tall tantivy kan håndtere)
-    # (Kan endres til 64, hvis det byttes til unsigned integer)
-    tall %= 2**63
+    # A valid National phone nummer fits in a unsigned 64 bit unsigned integer.
+    # A National phone number has 8 digits, a uint64 fits up to a 19 digit number. 
+    # We simply wrap invalid input here, instead of returning None.
+    tall %= 2**64
 
     return tall
 
@@ -136,9 +138,9 @@ class StedHåndterer(osmium.SimpleHandler):
         kommunenummer = addresse_df.at[adresseid, "kommunenummer"]
         postnummer = self.adresser.at[adresseid, "postnummer"]
 
-        doc.add_integer("adresseid", adresseid)
-        doc.add_integer("postnummer", int(postnummer))
-        doc.add_integer("kommunenummer", int(kommunenummer))
+        doc.add_unsigned("adresseid", adresseid)
+        doc.add_unsigned("postnummer", int(postnummer))
+        doc.add_unsigned("kommunenummer", int(kommunenummer))
         return True
 
     def _legg_til_nærmeste_adresse(self: Self, doc: Document, geom: shapely.Point):
@@ -179,14 +181,14 @@ class StedHåndterer(osmium.SimpleHandler):
 
         kommunenummer = self.adresser.at[adresseid, "kommunenummer"]
 
-        doc.add_integer("adresseid", adresseid)
-        doc.add_integer("postnummer", int(postnummer))
-        doc.add_integer("kommunenummer", int(kommunenummer))
+        doc.add_unsigned("adresseid", adresseid)
+        doc.add_unsigned("postnummer", int(postnummer))
+        doc.add_unsigned("kommunenummer", int(kommunenummer))
 
     def _legg_til_telefonummer(self, doc: Document, telefonnummer: str):
         split = re.split(r"[,;]", telefonnummer)
         for t in split:
-            doc.add_integer("telefonnummer", telefonnummer_til_int64(t))
+            doc.add_unsigned("telefonnummer", telefonnummer_til_int64(t))
 
     @staticmethod
     def _er_arbeidssted(tags: osmium.osm.TagList) -> bool:
@@ -242,7 +244,7 @@ class StedHåndterer(osmium.SimpleHandler):
                 except ValueError:
                     pass
                 else:
-                    doc.add_integer("orgnummmer", orgnummer)
+                    doc.add_unsigned("orgnummmer", orgnummer)
 
         if self._er_annet_sted(tags) and tags.get("name"):
             doc = Document()
@@ -257,15 +259,12 @@ def bygg_skjema():
         .add_text_field("navn", stored=True, tokenizer_name="firmanavn")
         .add_text_field("kjede", stored=True, tokenizer_name="firmanavn")
         .add_text_field("filial", stored=True, tokenizer_name="firmanavn")
-        # Bruker altid "signed integer" (i64), istedenfor "unsigned integer" (u64), p.g.a feil i tantivy bindingene.
-        # Kan byttes ut når ny versjon av tantivy-py er publisert.
-        # https://github.com/quickwit-oss/tantivy-py/pull/642
-        .add_integer_field("kommunenummer", stored=True, indexed=True)
-        .add_integer_field("telefonnummer", stored=True, indexed=True)
+        .add_unsigned_field("kommunenummer", stored=True, indexed=True)
+        .add_unsigned_field("telefonnummer", stored=True, indexed=True)
         .add_text_field("nace_kode", stored=True, tokenizer_name="raw")
-        .add_integer_field("postnummer", stored=True, indexed=True)
-        .add_integer_field("adresseid", stored=True)
-        .add_integer_field("orgnummer", stored=True, indexed=True, fast=True)
+        .add_unsigned_field("postnummer", stored=True, indexed=True)
+        .add_unsigned_field("adresseid", stored=True)
+        .add_unsigned_field("orgnummer", stored=True, indexed=True, fast=True)
         .build()
     )
 

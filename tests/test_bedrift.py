@@ -38,7 +38,7 @@ def lag_bedrift_index():
         ]
 
         for i, doc in enumerate(bedrifter, start=1):
-            doc.add_integer("adresseid", i)
+            doc.add_unsigned("adresseid", i)
             writer.add_document(doc)
 
     index.reload()

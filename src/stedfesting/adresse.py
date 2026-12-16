@@ -193,10 +193,10 @@ class GateAdresse:
         doc.add_integer("husnummer", self.husnummer)
         if not pd.isna(self.husbokstav):
             doc.add_text("husbokstav", self.husbokstav)
-        doc.add_integer("postnummer", self.postnummer)
+        doc.add_unsigned("postnummer", self.postnummer)
         doc.add_text("poststed", self.poststed)
-        doc.add_integer("kommunenummer", self.kommunenummer)
-        doc.add_integer("adresseid", adresseid)
+        doc.add_unsigned("kommunenummer", self.kommunenummer)
+        doc.add_unsigned("adresseid", adresseid)
         return doc
 
     def to_pyarrow_scalar(self):

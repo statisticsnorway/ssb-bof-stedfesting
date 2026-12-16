@@ -167,10 +167,10 @@ class Bedrift:
         if not pd.isna(self.sn2025_1):
             doc.add_text("nace_kode", self.sn2025_1)
         if not pd.isna(self.telefonnummer):
-            doc.add_integer("telefonnummer", self.telefonnummer)
-        doc.add_integer("kommunenummer", self.kommunenummer)
-        doc.add_integer("postnummer", self.postnummer)
-        doc.add_integer("adresseid", adresseid)
+            doc.add_unsigned("telefonnummer", self.telefonnummer)
+        doc.add_unsigned("kommunenummer", self.kommunenummer)
+        doc.add_unsigned("postnummer", self.postnummer)
+        doc.add_unsigned("adresseid", adresseid)
 
         return doc
 
