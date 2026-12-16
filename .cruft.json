@@ -1,6 +1,6 @@
 {
   "template": "https://github.com/statisticsnorway/ssb-project-template-stat",
-  "commit": "b175d54615289a5103dcb26fe72b810cb7344cfc",
+  "commit": "f4e65906f8ee96999928837c117bc62a604c753c",
   "checkout": null,
   "context": {
     "cookiecutter": {
@@ -10,7 +10,7 @@
       "description": "",
       "license_year": "2025",
       "_template": "https://github.com/statisticsnorway/ssb-project-template-stat",
-      "_commit": "b175d54615289a5103dcb26fe72b810cb7344cfc"
+      "_commit": "f4e65906f8ee96999928837c117bc62a604c753c"
     }
   },
   "directory": null

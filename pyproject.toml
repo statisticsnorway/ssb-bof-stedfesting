@@ -51,7 +51,7 @@ type-stubs = [
 
 
 [tool.poetry]
-requires-poetry = ">=2.0"
+requires-poetry = ">=2.2"
 # To include functions in Jupyter Notebooks from other parts of the directory tree,
 # without using ProjectRoot from ssb-fagfunksjoner.
 packages = [
@@ -65,7 +65,7 @@ url = "https://test.pypi.org/simple/"
 priority = "supplemental"
 
 [build-system]
-requires = ["poetry-core>=2.0"]
+requires = ["poetry-core>=2.2"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.isort]
@@ -85,3 +85,6 @@ cell_metadata_filter = "-papermill,tags"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.uv]
+exclude-newer = "7 days"
